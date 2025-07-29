@@ -4,7 +4,6 @@
 import AppLayout from "@/components/AppLayout";
 import InvestmentList from "@/components/profile/InvestmentList";
 import ProfileInfo from "@/components/profile/ProfileInfo";
-import TransactionHistory from "@/components/transactions/TransactionHistory";
 import { useAuth } from "@/hooks/use-auth";
 import { db, auth } from "@/lib/firebase";
 import { Transaction } from "@/lib/types";
@@ -13,10 +12,11 @@ import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { LogOut } from "lucide-react";
+import { LogOut, History } from "lucide-react";
 import { signOut } from "firebase/auth";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 
 export default function ProfilePage() {
@@ -71,8 +71,14 @@ export default function ProfilePage() {
     const handleLogout = async () => {
         try {
           await signOut(auth);
-          toast({ title: "Logged out successfully" });
-          router.push('/');
+          // Make sure to remove session cookie on logout
+          const response = await fetch('/api/auth/logout', { method: 'POST' });
+          if(response.ok) {
+              toast({ title: "Logged out successfully" });
+              router.push('/');
+          } else {
+              throw new Error('Failed to clear session');
+          }
         } catch (error) {
           toast({ title: "Logout failed", variant: "destructive" });
         }
@@ -129,7 +135,20 @@ export default function ProfilePage() {
                    </motion.div>
                    
                    <motion.div variants={itemVariants}>
-                        <TransactionHistory transactions={transactions} showFilters />
+                        <Card>
+                            <CardHeader>
+                                <CardTitle className="font-headline">Transaction History</CardTitle>
+                                <CardDescription>View your complete transaction record.</CardDescription>
+                            </CardHeader>
+                            <CardContent>
+                                <Link href="/transactions" passHref>
+                                    <Button className="w-full font-bold">
+                                        <History className="mr-2 h-4 w-4" />
+                                        View Transactions
+                                    </Button>
+                                </Link>
+                            </CardContent>
+                        </Card>
                    </motion.div>
 
                    <motion.div variants={itemVariants}>

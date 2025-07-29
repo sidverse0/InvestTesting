@@ -21,7 +21,6 @@ const regularNavItems = [
   { href: "/dashboard", icon: Home, label: "Dashboard" },
   { href: "/deposit", icon: ArrowDownToLine, label: "Deposit" },
   { href: "/withdraw", icon: ArrowUpFromLine, label: "Withdraw" },
-  { href: "/transactions", icon: History, label: "Transactions" },
   { href: "/profile", icon: UserIcon, label: "Profile" },
 ];
 
@@ -52,6 +51,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   ];
 
   const mobileNavItems = isAdmin ? adminMobileNavItems : regularNavItems;
+  const mobileNavLayout = isAdmin ? 'grid-flow-col auto-cols-fr' : 'grid-cols-4';
 
   const sidebarContent = (
     <nav className="grid items-start px-4 text-sm font-medium">
@@ -60,7 +60,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             key={item.label}
             href={item.href}
             className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all hover:text-primary ${
-              pathname === item.href ? "bg-muted text-primary" : "text-muted-foreground"
+              pathname === item.href || (item.href === '/dashboard' && pathname === '/') ? "bg-muted text-primary" : "text-muted-foreground"
             }`}
           >
             <item.icon className="h-4 w-4" />
@@ -95,7 +95,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         
         {/* Mobile Bottom Navigation */}
         <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-card border-t p-2 z-10">
-            <div className={`grid grid-flow-col auto-cols-fr gap-1`}>
+            <div className={`grid ${mobileNavLayout} gap-1`}>
                 {mobileNavItems.map(item => {
                      const isActive = pathname.startsWith(item.href);
                      return (
