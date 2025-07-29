@@ -12,7 +12,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription, SheetTrigger } from "@/components/ui/sheet";
 import {
   CircleDollarSign,
   PanelLeft,
@@ -104,14 +104,20 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 <span className="sr-only">Toggle navigation menu</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="flex flex-col">
+            <SheetContent side="left" className="flex flex-col p-0">
+               <SheetHeader className="p-6">
+                  <SheetTitle className="sr-only">Menu</SheetTitle>
+                  <SheetDescription className="sr-only">App main navigation</SheetDescription>
+               </SheetHeader>
               <div className="flex h-[60px] items-center border-b px-6">
                 <Link href="/dashboard" className="flex items-center gap-2 font-semibold font-headline">
                    <CircleDollarSign className="h-6 w-6 text-primary" />
                    <span>InvestFlow</span>
                 </Link>
               </div>
-              {sidebarContent}
+              <div className="flex-1 overflow-auto py-2">
+                {sidebarContent}
+              </div>
             </SheetContent>
           </Sheet>
 
