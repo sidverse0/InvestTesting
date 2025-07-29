@@ -83,8 +83,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         
         {/* Mobile Bottom Navigation */}
         <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-card border-t p-2 z-10">
-            <div className="grid grid-cols-5 gap-1">
-                {mobileNavItems.slice(0, 5).map(item => {
+            <div className={`grid gap-1 grid-cols-${mobileNavItems.length}`}>
+                {mobileNavItems.map(item => {
                      const isActive = pathname.startsWith(item.href);
                      return (
                         <Link key={item.label} href={item.href} className="flex flex-col items-center justify-center text-center p-1 rounded-lg">
