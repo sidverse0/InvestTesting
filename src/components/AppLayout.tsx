@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import {
   CircleDollarSign,
   LayoutDashboard,
@@ -17,7 +17,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
-const navItems = [
+const regularNavItems = [
   { href: "/dashboard", icon: Home, label: "Dashboard" },
   { href: "/deposit", icon: ArrowDownToLine, label: "Deposit" },
   { href: "/withdraw", icon: ArrowUpFromLine, label: "Withdraw" },
@@ -27,6 +27,14 @@ const navItems = [
 
 const adminNavItem = { href: "/admin", icon: ShieldCheck, label: "Admin" };
 
+const adminMobileNavItems = [
+  { href: "/dashboard", icon: Home, label: "Home" },
+  { href: "/transactions", icon: History, label: "Transactions" },
+  { href: "/profile", icon: UserIcon, label: "Profile" },
+  adminNavItem,
+];
+
+
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user } = useAuth();
@@ -34,12 +42,15 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const isAdmin = user?.email === process.env.NEXT_PUBLIC_ADMIN_EMAIL;
 
   const desktopNavItems = [
-      { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
-      ...navItems.slice(1), 
-      ...(isAdmin ? [adminNavItem] : [])
+    { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+    { href: "/deposit", icon: ArrowDownToLine, label: "Deposit" },
+    { href: "/withdraw", icon: ArrowUpFromLine, label: "Withdraw" },
+    { href: "/transactions", icon: History, label: "Transactions" },
+    { href: "/profile", icon: UserIcon, label: "Profile" },
+    ...(isAdmin ? [adminNavItem] : [])
   ];
 
-  const mobileNavItems = [...navItems, ...(isAdmin ? [adminNavItem] : [])];
+  const mobileNavItems = isAdmin ? adminMobileNavItems : regularNavItems;
 
   const sidebarContent = (
     <nav className="grid items-start px-4 text-sm font-medium">

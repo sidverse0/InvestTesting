@@ -9,7 +9,7 @@ import { Transaction } from "@/lib/types";
 import { collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Loader2 } from "lucide-react";
 
 export default function AdminPage() {
     const { user, loading } = useAuth();
@@ -19,8 +19,10 @@ export default function AdminPage() {
     const isAdmin = user?.email === process.env.NEXT_PUBLIC_ADMIN_EMAIL;
 
     useEffect(() => {
-        if (loading) return;
-        if (!user || !isAdmin) {
+        if (loading) {
+            return;
+        }
+        if (!isAdmin) {
             router.push('/dashboard');
             return;
         }
@@ -45,8 +47,8 @@ export default function AdminPage() {
     if (loading || !isAdmin) {
         return (
             <AppLayout>
-                 <div className="flex-1 space-y-4 p-4 sm:p-8 pt-6">
-                    <p>Loading or redirecting...</p>
+                 <div className="flex-1 h-full flex items-center justify-center space-y-4 p-4 sm:p-8 pt-6">
+                    <Loader2 className="h-8 w-8 animate-spin" />
                  </div>
             </AppLayout>
         );
@@ -59,7 +61,7 @@ export default function AdminPage() {
                     Admin Panel
                 </h1>
                 <p className="text-muted-foreground">
-                    Manage user transactions and platform settings.
+                    Manage pending user transactions.
                 </p>
                 <TransactionHistory transactions={transactions} isAdminView={true} />
             </div>
