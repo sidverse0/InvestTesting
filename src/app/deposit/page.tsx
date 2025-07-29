@@ -61,9 +61,24 @@ export default function DepositPage() {
                 <motion.div initial={{scale: 0.95, opacity: 0}} animate={{scale: 1, opacity: 1}} transition={{duration: 0.5, delay: 0.2}}>
                     <Card className="w-full max-w-4xl mx-auto overflow-hidden">
                         <div className="grid md:grid-cols-2">
-                             <div className="p-8">
-                                <CardTitle className="font-headline text-2xl">Enter Payment Details</CardTitle>
-                                <CardDescription className="mb-6">After paying, submit the details here.</CardDescription>
+                            <div className="flex flex-col items-center justify-center p-8 bg-muted/50">
+                                <h3 className="text-lg font-semibold mb-4 font-headline">1. Scan & Pay</h3>
+                                <div className="p-4 bg-white rounded-lg shadow-md">
+                                    <Image 
+                                        src="https://placehold.co/300x300.png" 
+                                        alt="UPI QR Code" 
+                                        width={250} 
+                                        height={250}
+                                        data-ai-hint="qr code"
+                                        className="rounded-md"
+                                    />
+                                </div>
+                                <p className="mt-4 font-semibold text-center text-lg">investflow@upi</p>
+                                <p className="text-sm text-muted-foreground">Use any UPI app</p>
+                            </div>
+                             <div className="p-8 border-t md:border-l md:border-t-0">
+                                <h3 className="font-headline text-xl mb-2">2. Enter Payment Details</h3>
+                                <p className="text-muted-foreground mb-6">After paying, submit the transaction details here.</p>
                                 <form onSubmit={handleDeposit} className="space-y-6">
                                     <div className="space-y-2">
                                         <Label htmlFor="amount">Amount (₹)</Label>
@@ -79,21 +94,6 @@ export default function DepositPage() {
                                         Submit Deposit
                                     </Button>
                                 </form>
-                            </div>
-                            <div className="flex flex-col items-center justify-center p-8 bg-muted/50 border-l">
-                                <h3 className="text-lg font-semibold mb-4 font-headline">Scan & Pay</h3>
-                                <div className="p-4 bg-white rounded-lg shadow-md">
-                                    <Image 
-                                        src="https://placehold.co/300x300.png" 
-                                        alt="UPI QR Code" 
-                                        width={250} 
-                                        height={250}
-                                        data-ai-hint="qr code"
-                                        className="rounded-md"
-                                    />
-                                </div>
-                                <p className="mt-4 font-semibold text-center text-lg">investflow@upi</p>
-                                <p className="text-sm text-muted-foreground">Use any UPI app</p>
                             </div>
                         </div>
                     </Card>
