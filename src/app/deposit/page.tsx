@@ -6,18 +6,11 @@ import { Wallet } from "lucide-react";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
 
 const presetAmounts = [100, 200, 400, 500, 1000];
 
 export default function DepositPage() {
-    const router = useRouter();
-
-    const handleAmountSelect = (amount: number) => {
-        if (amount > 0) {
-            router.push(`/deposit/scan?amount=${amount}`);
-        }
-    }
-
     const containerVariants = {
         hidden: { opacity: 0, y: 20 },
         visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
@@ -52,18 +45,18 @@ export default function DepositPage() {
 
                                     <div className="grid grid-cols-3 gap-3 mb-8">
                                         {presetAmounts.map(amount => (
-                                            <motion.button
-                                                key={amount}
-                                                onClick={() => handleAmountSelect(amount)}
-                                                className={cn(
-                                                    "p-3 rounded-lg border-2 font-semibold transition-all duration-200",
-                                                    "bg-background hover:bg-muted/50 border-border"
-                                                )}
-                                                whileHover={{ scale: 1.05 }}
-                                                whileTap={{ scale: 0.95 }}
-                                            >
-                                                ₹{amount}
-                                            </motion.button>
+                                            <Link key={amount} href={`/deposit/scan?amount=${amount}`} passHref>
+                                                <motion.button
+                                                    className={cn(
+                                                        "w-full p-3 rounded-lg border-2 font-semibold transition-all duration-200",
+                                                        "bg-background hover:bg-muted/50 border-border"
+                                                    )}
+                                                    whileHover={{ scale: 1.05 }}
+                                                    whileTap={{ scale: 0.95 }}
+                                                >
+                                                    ₹{amount}
+                                                </motion.button>
+                                            </Link>
                                         ))}
                                     </div>
                                 </div>
