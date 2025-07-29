@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Info, Loader2, X, Wallet, User as UserIcon, Landmark as LandmarkIcon } from "lucide-react";
+import { Info, Loader2, X, Wallet } from "lucide-react";
 import { useTransition, useState } from "react";
 import { submitWithdrawal } from "../actions";
 import { useRouter } from "next/navigation";
@@ -65,6 +65,15 @@ export default function WithdrawPage() {
             toast({
                 title: "Invalid Amount",
                 description: "Minimum withdrawal amount is ₹510.",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        if (appUser && appUser.balance < Number(amount)) {
+            toast({
+                title: "Insufficient Balance",
+                description: "You cannot withdraw more than your available balance.",
                 variant: "destructive",
             });
             return;

@@ -62,6 +62,7 @@ export async function submitDeposit(formData: FormData) {
 
 export async function submitWithdrawal(user: User | null, formData: { name: string; bankDetails: string; amount: number; }) {
     if (!user) {
+        // This should be handled client-side, but as a fallback:
         return { success: false, error: "You must be logged in to withdraw." };
     }
     
@@ -71,12 +72,12 @@ export async function submitWithdrawal(user: User | null, formData: { name: stri
             const userDoc = await transaction.get(userRef);
 
             if (!userDoc.exists()) {
-                throw "User not found!";
+                throw new Error("User not found!");
             }
 
             const currentBalance = userDoc.data().balance;
             if (currentBalance < formData.amount) {
-                throw "Insufficient balance.";
+                throw new Error("Insufficient balance.");
             }
 
             // Deduct amount from balance immediately
@@ -101,10 +102,10 @@ export async function submitWithdrawal(user: User | null, formData: { name: stri
         revalidatePath('/admin');
         revalidatePath('/dashboard'); // for balance update
 
-        return { success: true };
+        return { success: true, error: null };
     } catch (error: any) {
         console.error("Error submitting withdrawal:", error);
-        return { success: false, error: typeof error === 'string' ? error : "Failed to submit withdrawal request." };
+        return { success: false, error: error.message || "Failed to submit withdrawal request." };
     }
 }
 
