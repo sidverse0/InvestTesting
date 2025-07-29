@@ -1,68 +1,53 @@
-
 import Image from "next/image";
-import { motion } from "framer-motion";
-import { QrCode } from "lucide-react";
+import { QrCode, IndianRupee, Hash } from "lucide-react";
 
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { submitDeposit } from "../actions";
 
-// This is now a Server Component
 export default function DepositPage() {
 
     return (
         <AppLayout>
-            <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
-                <div className="text-center">
+            <div className="flex-1 flex flex-col p-4 sm:p-6 pb-24">
+                <div className="text-left mb-8">
                     <h1 className="text-3xl font-bold tracking-tight font-headline">
                         Deposit Funds
                     </h1>
-                    <p className="text-muted-foreground">Scan the QR, enter the amount and UTR, and submit.</p>
+                    <p className="text-muted-foreground">Scan & Pay using any UPI app.</p>
+                </div>
+
+                <div className="flex-grow flex flex-col items-center justify-center text-center">
+                    <div className="p-4 bg-white rounded-xl w-fit mx-auto mb-4 border-4 border-primary/20 shadow-lg">
+                        <Image 
+                            src="https://placehold.co/300x300.png" 
+                            alt="UPI QR Code" 
+                            width={180} 
+                            height={180}
+                            data-ai-hint="qr code"
+                            className="rounded-md"
+                        />
+                    </div>
+                    <p className="font-semibold text-center text-lg mb-8">investflow@upi</p>
                 </div>
                 
-                <div className="w-full max-w-md mx-auto">
-                    <Card className="overflow-hidden">
-                        <CardHeader>
-                            <CardTitle className="flex items-center gap-2 font-headline justify-center"><QrCode className="h-6 w-6"/> Scan & Pay</CardTitle>
-                            <CardDescription className="text-center">Pay using any UPI app, then submit the details below.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="p-6 pt-0">
-                            <div className="p-4 bg-card rounded-lg w-fit mx-auto mb-4 border relative">
-                                <Image 
-                                    src="https://placehold.co/300x300.png" 
-                                    alt="UPI QR Code" 
-                                    width={200} 
-                                    height={200}
-                                    data-ai-hint="qr code"
-                                    className="rounded-md"
-                                />
-                            </div>
-                            <p className="font-semibold text-center text-lg mb-6">investflow@upi</p>
-                            
-                            {/* Simple form that uses a Server Action */}
-                            <form action={submitDeposit} className="space-y-6">
-                                <div className="space-y-2 text-left">
-                                    <Label htmlFor="amount">Amount (₹)</Label>
-                                    <Input id="amount" name="amount" type="number" placeholder="e.g., 500" required />
-                                </div>
-                                <div className="space-y-2 text-left">
-                                    <Label htmlFor="utr">UTR Number</Label>
-                                    <Input id="utr" name="utr" type="text" placeholder="Enter 12-digit UTR number" required />
-                                    <p className="text-xs text-muted-foreground">You can find this in your payment app's history.</p>
-                                </div>
-                                <Button type="submit" className="w-full font-bold" size="lg">
-                                    Submit Deposit
-                                </Button>
-                            </form>
-                        </CardContent>
-                    </Card>
-                </div>
+                <form action={submitDeposit} className="space-y-4">
+                    <div className="relative">
+                        <IndianRupee className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                        <Input id="amount" name="amount" type="number" placeholder="Enter Amount (₹)" required className="pl-10 text-base" />
+                    </div>
+                    <div className="relative">
+                        <Hash className="absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
+                        <Input id="utr" name="utr" type="text" placeholder="Enter 12-digit UTR number" required className="pl-10 text-base" />
+                    </div>
+                    <div className="sticky-footer-button">
+                        <Button type="submit" className="w-full font-bold" size="lg">
+                            Submit Deposit
+                        </Button>
+                    </div>
+                </form>
             </div>
         </AppLayout>
     );
 }
-
-    
