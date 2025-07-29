@@ -17,21 +17,22 @@ import { useAuth } from "@/hooks/use-auth";
 function ScanPageContent() {
     const { toast } = useToast();
     const router = useRouter();
-    const searchParams = useSearchParams();
     const [isPending, startTransition] = useTransition();
     const { user } = useAuth();
     
+    const searchParams = useSearchParams();
     const amountStr = searchParams.get('amount');
     const amount = amountStr ? Number(amountStr) : null;
+    
     const [utr, setUtr] = useState("");
     
-    // This state determines if the amount is valid. We check it once.
-    const isAmountValid = amount !== null && !isNaN(amount);
+    // Check if the amount is valid.
+    const isAmountValid = amount !== null && !isNaN(amount) && amount > 0;
 
     const handleDeposit = (e: React.FormEvent) => {
         e.preventDefault();
         if (!isAmountValid || !amount) {
-            toast({
+             toast({
                 title: "Invalid Amount",
                 description: "The deposit amount is missing. Please go back and select an amount.",
                 variant: "destructive",
@@ -66,6 +67,8 @@ function ScanPageContent() {
         visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
     };
 
+    // If the amount from the URL is not valid, show an error page.
+    // This prevents the infinite loop.
     if (!isAmountValid) {
         return (
              <AppLayout>
@@ -89,7 +92,8 @@ function ScanPageContent() {
             </AppLayout>
         );
     }
-
+    
+    // If the amount is valid, show the deposit form.
     return (
         <AppLayout>
             <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
