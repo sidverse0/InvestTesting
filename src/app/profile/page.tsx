@@ -31,8 +31,8 @@ export default function ProfilePage() {
           } else {
               throw new Error('Failed to clear session');
           }
-        } catch (error) {
-          toast({ title: "Logout failed", variant: "destructive" });
+        } catch (error: any) {
+          toast({ title: "Logout failed", description: error.message, variant: "destructive" });
         }
     };
 

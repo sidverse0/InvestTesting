@@ -13,23 +13,15 @@ const firebaseConfig = {
   measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
 };
 
-// Initialize Firebase for the client
+// Initialize Firebase
 let app: FirebaseApp;
-let auth: Auth;
-let db: Firestore;
-
-if (typeof window !== "undefined" && !getApps().length) {
+if (!getApps().length) {
     app = initializeApp(firebaseConfig);
-    auth = getAuth(app);
-    db = getFirestore(app);
-} else if (getApps().length) {
+} else {
     app = getApp();
-    auth = getAuth(app);
-    db = getFirestore(app);
 }
 
-// This is a kludge to make sure the symbols are defined for server-side rendering.
-// In a real app, you would want to structure your code to avoid this.
-export { app, auth, db };
+const auth = getAuth(app);
+const db = getFirestore(app);
 
-    
+export { app, auth, db };
