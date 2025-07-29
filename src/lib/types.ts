@@ -17,7 +17,7 @@ export interface Transaction {
   uid: string;
   utr?: string;
   type: 'deposit' | 'withdraw' | 'investment' | 'return' | 'bonus';
-  status: 'pending' | 'success' | 'failed';
+  status: 'pending' | 'success' | 'failed' | 'completed';
   amount: number;
   date: Timestamp;
   details: string;
@@ -26,6 +26,7 @@ export interface Transaction {
   accountHolderName?: string;
   planId?: string;
   planName?: string;
+  lastReturnDate?: Timestamp;
 }
 
 export interface User {
@@ -35,5 +36,5 @@ export interface User {
   balance: number;
   loginStreak: number;
   avatarUrl?: string;
-  hasReceivedBonus?: boolean;
+  lastLoginBonus?: Timestamp;
 }

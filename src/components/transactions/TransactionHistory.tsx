@@ -16,7 +16,8 @@ import {
   XCircle,
   Clock,
   TrendingUp,
-  Loader2
+  Loader2,
+  Trophy
 } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
 import { Button } from "../ui/button";
@@ -29,7 +30,7 @@ type TransactionHistoryProps = {
   isAdminView?: boolean;
 };
 
-const transactionIcons = {
+const transactionIcons: { [key: string]: React.ReactNode } = {
   deposit: <ArrowDownToLine className="h-5 w-5 text-green-500" />,
   withdraw: <ArrowUpFromLine className="h-5 w-5 text-red-500" />,
   investment: <Landmark className="h-5 w-5 text-blue-500" />,
@@ -37,7 +38,7 @@ const transactionIcons = {
   bonus: <Gift className="h-5 w-5 text-yellow-500" />,
 };
 
-const statusInfo = {
+const statusInfo: { [key: string]: { icon: React.ReactNode; variant: string; className: string; }} = {
   success: {
     icon: <CheckCircle2 className="h-4 w-4" />,
     variant: "default",
@@ -53,6 +54,11 @@ const statusInfo = {
     variant: "destructive",
     className: "bg-red-100 text-red-800",
   },
+  completed: {
+    icon: <Trophy className="h-4 w-4" />,
+    variant: "default",
+    className: "bg-blue-100 text-blue-800"
+  }
 };
 
 function ActionButtons({ txId }: { txId: string }) {
@@ -88,8 +94,8 @@ export default function TransactionHistory({ transactions, showFilters = false, 
     const filteredTransactions = transactions.filter(t => {
         if (filter === "all") return true;
         if (filter === "pending") return t.status === "pending";
-        if (filter === "completed") return t.status === "success" || t.status === "failed";
-        return true;
+        if (filter === "completed") return t.status === "success" || t.status === "failed" || t.status === "completed";
+        return t.type === filter;
     });
 
   return (
@@ -101,10 +107,13 @@ export default function TransactionHistory({ transactions, showFilters = false, 
         </div>
         {showFilters && (
             <Tabs value={filter} onValueChange={setFilter}>
-                <TabsList>
+                <TabsList className="flex-wrap h-auto">
                     <TabsTrigger value="all">All</TabsTrigger>
+                    <TabsTrigger value="deposit">Deposits</TabsTrigger>
+                    <TabsTrigger value="withdraw">Withdrawals</TabsTrigger>
+                    <TabsTrigger value="investment">Investments</TabsTrigger>
+                    <TabsTrigger value="return">Returns</TabsTrigger>
                     <TabsTrigger value="pending">Pending</TabsTrigger>
-                    <TabsTrigger value="completed">Completed</TabsTrigger>
                 </TabsList>
             </Tabs>
         )}
@@ -136,12 +145,12 @@ export default function TransactionHistory({ transactions, showFilters = false, 
                   </div>
                 </TableCell>
                 <TableCell>
-                  <p className="font-medium capitalize">{tx.type}</p>
-                  <p className="text-sm text-muted-foreground">{tx.details}</p>
+                  <p className="font-medium capitalize">{tx.details}</p>
+                  <p className="text-sm text-muted-foreground">{tx.utr ? `UTR: ${tx.utr}` : tx.planName || ''}</p>
                 </TableCell>
                 {isAdminView && <TableCell><p className="text-xs">{tx.uid}</p></TableCell>}
                 <TableCell className={`text-right font-semibold ${tx.type === 'withdraw' || tx.type === 'investment' ? 'text-red-600' : 'text-green-600'}`}>
-                    {tx.type === 'withdraw' || tx.type === 'investment' ? '-' : '+'}₹{tx.amount.toLocaleString("en-IN")}
+                    {tx.type === 'withdraw' || tx.type === 'investment' ? '-' : '+'}₹{tx.amount.toLocaleString("en-IN", {maximumFractionDigits: 2})}
                 </TableCell>
                 <TableCell className="text-center">
                   <Badge variant={statusInfo[tx.status].variant as any} className={`${statusInfo[tx.status].className} hover:${statusInfo[tx.status].className} gap-1`}>
@@ -159,7 +168,7 @@ export default function TransactionHistory({ transactions, showFilters = false, 
                 )}
                  {isAdminView && tx.status !== 'pending' && (
                     <TableCell className="text-center text-muted-foreground text-xs">
-                        Completed
+                        -
                     </TableCell>
                  )}
               </TableRow>

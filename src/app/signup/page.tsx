@@ -12,7 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useState } from 'react';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { doc, setDoc, getDoc, Timestamp, addDoc, collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
 import { type User as AppUser } from '@/lib/types';
 import { useAuth } from '@/hooks/use-auth';
@@ -46,9 +46,20 @@ export default function SignupPage() {
               email: email,
               balance: 50, // Sign-up bonus
               loginStreak: 1,
-              hasReceivedBonus: true,
+              lastLoginBonus: Timestamp.now(),
           };
           await setDoc(userRef, newUser);
+
+          // Add bonus transaction
+          await addDoc(collection(db, 'transactions'), {
+            uid: firebaseUser.uid,
+            amount: 50,
+            type: 'bonus',
+            status: 'success',
+            date: Timestamp.now(),
+            details: 'Sign-up bonus'
+          });
+
            toast({
             title: 'Account Created!',
             description: "We've added ₹50 to your account as a bonus.",

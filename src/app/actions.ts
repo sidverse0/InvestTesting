@@ -4,7 +4,7 @@
 import { getInvestmentPlanRecommendation, type InvestmentPlanRecommendationInput } from "@/ai/flows/investment-plan-recommendation";
 import { auth, db } from "@/lib/firebase";
 import { Transaction } from "@/lib/types";
-import { collection, addDoc, Timestamp, doc, updateDoc, writeBatch, runTransaction } from "firebase/firestore";
+import { collection, addDoc, Timestamp, doc, updateDoc, writeBatch, runTransaction, getDoc } from "firebase/firestore";
 import { revalidatePath } from "next/cache";
 
 export async function getRecommendationAction(input: InvestmentPlanRecommendationInput) {
@@ -37,8 +37,18 @@ export async function submitDeposit(formData: { amount: number; utr: string }) {
 
         revalidatePath('/transactions');
         revalidatePath('/admin');
-        // Placeholder for Telegram notification
-        await sendTelegramNotification(`New deposit request from ${user.email} for ₹${formData.amount}. UTR: ${formData.utr}`);
+        
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+        const username = userDoc.data()?.name || user.email;
+
+        const message = `
+🔔 *New Deposit Request*
+👤 *User:* ${username}
+💸 *Amount:* ₹${formData.amount}
+🔗 *UTR:* ${formData.utr}
+⏰ *Time:* ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+        `;
+        await sendTelegramNotification(message);
 
         return { success: true };
     } catch (error) {
@@ -88,8 +98,16 @@ export async function submitWithdrawal(formData: { name: string; bankDetails: st
         revalidatePath('/transactions');
         revalidatePath('/admin');
         revalidatePath('/dashboard'); // for balance update
-        // Placeholder for Telegram notification
-        await sendTelegramNotification(`New withdrawal request from ${user.email} for ₹${formData.amount}.`);
+
+        const username = auth.currentUser?.displayName || auth.currentUser?.email;
+        const message = `
+🔔 *New Withdrawal Request*
+👤 *User:* ${username}
+💸 *Amount:* ₹${formData.amount}
+🏦 *Details:* ${formData.bankDetails}
+⏰ *Time:* ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+        `;
+        await sendTelegramNotification(message);
 
         return { success: true };
     } catch (error: any) {
@@ -109,15 +127,15 @@ async function sendTelegramNotification(message: string) {
 
     const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
     try {
-        const response = await fetch(url, {
+        await fetch(url, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ chat_id: chatId, text: message }),
+            body: JSON.stringify({ 
+                chat_id: chatId, 
+                text: message,
+                parse_mode: 'Markdown' 
+            }),
         });
-        const result = await response.json();
-        if (!result.ok) {
-            console.error("Failed to send Telegram notification:", result.description);
-        }
     } catch (error) {
         console.error("Error sending Telegram notification:", error);
     }
@@ -209,7 +227,7 @@ export async function investInPlan(planId: string, principal: number, planName: 
                 uid: user.uid,
                 amount: principal,
                 type: 'investment',
-                status: 'success', // Investment is instant
+                status: 'success', // Investment is instant and active
                 date: Timestamp.now(),
                 details: `Invested in ${planName}`,
                 planId: planId,
