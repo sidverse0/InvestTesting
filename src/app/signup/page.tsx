@@ -1,3 +1,4 @@
+
 'use client';
 
 import Link from 'next/link';
@@ -6,18 +7,75 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CircleDollarSign, Gift } from 'lucide-react';
+import { CircleDollarSign, Gift, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
+import { useState } from 'react';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { auth, db } from '@/lib/firebase';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
+import { useToast } from '@/hooks/use-toast';
+import { type User as AppUser } from '@/lib/types';
+import { useAuth } from '@/hooks/use-auth';
 
 export default function SignupPage() {
   const router = useRouter();
+  const { toast } = useToast();
+  const { user, loading } = useAuth();
 
-  const handleSignup = (e: React.FormEvent) => {
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSignup = async (e: React.FormEvent) => {
     e.preventDefault();
-    // In a real app, you'd handle Firebase user creation here.
-    // After successful signup, redirect to login.
-    router.push('/');
+    setIsSubmitting(true);
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      const firebaseUser = userCredential.user;
+
+      await updateProfile(firebaseUser, { displayName: name });
+
+      const userRef = doc(db, 'users', firebaseUser.uid);
+      const userSnap = await getDoc(userRef);
+
+      if (!userSnap.exists()) {
+          const newUser: AppUser = {
+              uid: firebaseUser.uid,
+              name: name,
+              email: email,
+              balance: 50, // Sign-up bonus
+              loginStreak: 1,
+              hasReceivedBonus: true,
+          };
+          await setDoc(userRef, newUser);
+           toast({
+            title: 'Account Created!',
+            description: "We've added ₹50 to your account as a bonus.",
+          });
+      }
+
+      router.push('/dashboard');
+    } catch (error: any) {
+      console.error(error);
+      toast({
+        title: 'Signup failed',
+        description: error.message,
+        variant: 'destructive',
+      });
+    } finally {
+      setIsSubmitting(false);
+    }
   };
+
+  if (loading) {
+    return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+  }
+
+  if (user) {
+    router.push('/dashboard');
+    return null;
+  }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background p-4">
@@ -33,15 +91,15 @@ export default function SignupPage() {
           <form onSubmit={handleSignup} className="space-y-6">
             <div className="space-y-2">
               <Label htmlFor="name">Full Name</Label>
-              <Input id="name" type="text" placeholder="John Doe" required />
+              <Input id="name" type="text" placeholder="John Doe" required value={name} onChange={(e) => setName(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="email">Email</Label>
-              <Input id="email" type="email" placeholder="name@example.com" required />
+              <Input id="email" type="email" placeholder="name@example.com" required value={email} onChange={(e) => setEmail(e.target.value)} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="password">Password</Label>
-              <Input id="password" type="password" required />
+              <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
             <Alert className="bg-accent/50 border-accent/50">
                 <Gift className="h-4 w-4 text-accent-foreground" />
@@ -50,7 +108,8 @@ export default function SignupPage() {
                     Get a ₹50 bonus automatically added to your balance upon signing up.
                 </AlertDescription>
             </Alert>
-            <Button type="submit" className="w-full font-bold" size="lg">
+            <Button type="submit" className="w-full font-bold" size="lg" disabled={isSubmitting}>
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Create Account
             </Button>
           </form>

@@ -11,11 +11,16 @@ export interface InvestmentPlan {
 
 export interface Transaction {
   id: string;
+  uid: string;
+  utr?: string;
   type: 'deposit' | 'withdraw' | 'investment' | 'return' | 'bonus';
   status: 'pending' | 'success' | 'failed';
   amount: number;
   date: Date;
   details: string;
+  bankName?: string;
+  upiId?: string;
+  accountHolderName?: string;
 }
 
 export interface User {
@@ -25,4 +30,5 @@ export interface User {
   balance: number;
   loginStreak: number;
   avatarUrl?: string;
+  hasReceivedBonus?: boolean;
 }
