@@ -6,6 +6,7 @@ import { type Transaction } from "@/lib/types";
 import { DUMMY_PLANS } from "@/lib/constants";
 import { Progress } from "../ui/progress";
 import { formatDistanceToNow } from "date-fns";
+import { Banknote, CheckCheck } from "lucide-react";
 
 type InvestmentListProps = {
     title: string;
@@ -14,47 +15,54 @@ type InvestmentListProps = {
 
 export default function InvestmentList({ title, investments }: InvestmentListProps) {
     return (
-        <Card>
-            <CardHeader>
-                <CardTitle className="font-headline">{title}</CardTitle>
-                <CardDescription>Your current and past investment plans.</CardDescription>
-            </CardHeader>
-            <CardContent>
-                {investments.length === 0 ? (
+        <div>
+            <h3 className="font-headline text-lg mb-4">{title}</h3>
+            {investments.length === 0 ? (
+                <div className="flex flex-col items-center justify-center p-8 rounded-lg border-2 border-dashed h-full">
                     <p className="text-sm text-muted-foreground">No {title.toLowerCase()} found.</p>
-                ) : (
-                    <div className="space-y-4">
-                        {investments.map(inv => {
-                             const plan = DUMMY_PLANS.find(p => p.id === inv.planId);
-                             if (!plan) return null;
+                </div>
+            ) : (
+                <div className="space-y-4">
+                    {investments.map(inv => {
+                         const plan = DUMMY_PLANS.find(p => p.id === inv.planId);
+                         if (!plan) return null;
 
-                             const investmentDate = inv.date.toDate();
-                             const endDate = new Date(investmentDate.getTime() + plan.duration * 24 * 60 * 60 * 1000);
-                             const now = new Date();
-                             const progress = Math.min(
-                                 Math.floor(((now.getTime() - investmentDate.getTime()) / (endDate.getTime() - investmentDate.getTime())) * 100),
-                                 100
-                             );
-                             
-                            return (
-                                <div key={inv.id} className="p-3 rounded-lg border">
-                                    <div className="flex justify-between items-center mb-2">
+                         const investmentDate = inv.date.toDate();
+                         const endDate = new Date(investmentDate.getTime() + plan.duration * 24 * 60 * 60 * 1000);
+                         const now = new Date();
+                         const progress = Math.min(
+                             Math.floor(((now.getTime() - investmentDate.getTime()) / (endDate.getTime() - investmentDate.getTime())) * 100),
+                             100
+                         );
+                         
+                        return (
+                            <div key={inv.id} className="p-4 rounded-lg border bg-card/50">
+                                <div className="flex justify-between items-start mb-2">
+                                    <div>
                                         <p className="font-semibold">{inv.planName}</p>
-                                        <p className="text-sm font-bold text-primary">₹{plan.returns}</p>
+                                        <p className="text-xs text-muted-foreground">Invested: ₹{inv.amount}</p>
                                     </div>
-                                    <Progress value={progress} className="h-2" />
-                                    <div className="flex justify-between items-center mt-2 text-xs text-muted-foreground">
-                                        <span>Invested: ₹{inv.amount}</span>
-                                        <span>
-                                            {progress >= 100 ? "Completed" : `Ends in ${formatDistanceToNow(endDate)}`}
-                                        </span>
+                                    <div className="flex items-center gap-2 text-primary font-bold">
+                                       {progress < 100 ? <Banknote className="h-5 w-5"/> : <CheckCheck className="h-5 w-5 text-green-500"/>}
+                                        <p>₹{plan.returns}</p>
                                     </div>
                                 </div>
-                            )
-                        })}
-                    </div>
-                )}
-            </CardContent>
-        </Card>
+                                {progress < 100 && (
+                                    <>
+                                        <Progress value={progress} className="h-2" />
+                                        <div className="flex justify-between items-center mt-2 text-xs text-muted-foreground">
+                                            <span>Progress: {progress}%</span>
+                                            <span>
+                                                {`Ends in ${formatDistanceToNow(endDate)}`}
+                                            </span>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+                        )
+                    })}
+                </div>
+            )}
+        </div>
     );
 }
