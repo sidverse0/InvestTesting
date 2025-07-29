@@ -35,7 +35,7 @@ export async function submitDeposit(formData: FormData) {
     // Basic validation
      if (!amount || amount <= 0 || !utr || isNaN(amount)) {
         // Handle error case, maybe redirect back with an error message
-        return;
+        return redirect('/deposit?error=Invalid input');
     }
 
     try {
@@ -52,7 +52,7 @@ export async function submitDeposit(formData: FormData) {
     } catch (error) {
         console.error("Error submitting deposit:", error);
         // Handle submission error
-        return;
+        return redirect('/deposit?error=Submission failed');
     }
     
     revalidatePath('/transactions');
@@ -129,7 +129,7 @@ export async function updateTransactionStatus(user: User | null, transactionId: 
             // Update transaction status
             firestoreTransaction.update(transactionRef, { status: newStatus });
 
-            // Only add to balance on successful DEPOSIT.
+            // On successful DEPOSIT, add to balance.
             if (newStatus === 'success' && txData.type === 'deposit') {
                 const userDoc = await firestoreTransaction.get(userRef);
                 if (!userDoc.exists()) throw new Error("User not found!");
