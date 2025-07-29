@@ -1,7 +1,7 @@
 
 "use server";
 
-import { auth, db } from "@/lib/firebase";
+import { db } from "@/lib/firebase-admin"; // Use admin db for server actions
 import { Transaction } from "@/lib/types";
 import { collection, addDoc, Timestamp, doc, updateDoc, writeBatch, runTransaction, getDoc } from "firebase/firestore";
 import { revalidatePath } from "next/cache";
@@ -30,8 +30,6 @@ export async function submitDeposit(formData: FormData) {
     const utr = rawFormData.utr as string;
 
      if (!amount || amount <= 0 || !utr) {
-        // This case should ideally be handled by client-side validation
-        // but it's good to have server-side checks too.
         return { success: false, error: "Invalid amount or UTR." };
     }
 
@@ -73,11 +71,9 @@ export async function submitDeposit(formData: FormData) {
         }
     } catch (error) {
         console.error("Error submitting deposit:", error);
-         // In a real app, you might redirect to an error page
         return { success: false, error: "Failed to submit deposit request." };
     }
     
-    // Redirect to transactions page on success
     revalidatePath('/transactions');
     revalidatePath('/admin');
     redirect('/transactions');
@@ -254,5 +250,3 @@ export async function investInPlan(user: User | null, planId: string, principal:
         return { success: false, error: typeof error === 'string' ? error : "Failed to invest in plan." };
     }
 }
-
-    
