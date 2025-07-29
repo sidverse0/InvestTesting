@@ -24,8 +24,8 @@ export default function DepositPage() {
                         <Image 
                             src="https://placehold.co/300x300.png" 
                             alt="UPI QR Code" 
-                            width={180} 
-                            height={180}
+                            width={240} 
+                            height={240}
                             data-ai-hint="qr code"
                             className="rounded-md"
                         />

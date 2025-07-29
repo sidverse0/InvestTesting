@@ -11,12 +11,15 @@ import { redirect } from "next/navigation";
 
 export async function submitDeposit(formData: FormData) {
     const { auth } = await import("@/lib/firebase-admin");
-    const sessionCookie = require('next/headers').cookies().get("session")?.value || "";
+    const { cookies } = await import('next/headers');
+    const sessionCookie = cookies().get("session")?.value || "";
     let decodedClaims;
     try {
         decodedClaims = await auth.verifySessionCookie(sessionCookie, true);
     } catch (error) {
-         return { success: false, error: "You must be logged in to deposit." };
+         // This case should ideally not be hit if UI properly protects route
+         redirect('/');
+         return;
     }
 
     const user = { uid: decodedClaims.uid, email: decodedClaims.email };
@@ -29,8 +32,10 @@ export async function submitDeposit(formData: FormData) {
     const amount = Number(rawFormData.amount);
     const utr = rawFormData.utr as string;
 
-     if (!amount || amount <= 0 || !utr) {
-        return { success: false, error: "Invalid amount or UTR." };
+    // Basic validation
+     if (!amount || amount <= 0 || !utr || isNaN(amount)) {
+        // Handle error case, maybe redirect back with an error message
+        return;
     }
 
     try {
@@ -46,12 +51,13 @@ export async function submitDeposit(formData: FormData) {
 
     } catch (error) {
         console.error("Error submitting deposit:", error);
-        return { success: false, error: "Failed to submit deposit request." };
+        // Handle submission error
+        return;
     }
     
     revalidatePath('/transactions');
     revalidatePath('/admin');
-    redirect('/transactions');
+    redirect('/deposit/success');
 }
 
 export async function submitWithdrawal(user: User | null, formData: { name: string; bankDetails: string; amount: number; }) {
