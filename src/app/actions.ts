@@ -44,31 +44,6 @@ export async function submitDeposit(formData: FormData) {
             details: `Deposit via UPI`
         });
 
-        const userDoc = await getDoc(doc(db, "users", user.uid));
-        const username = userDoc.data()?.name || user.email;
-
-        const botToken = process.env.TELEGRAM_BOT_TOKEN;
-        const chatId = process.env.TELEGRAM_CHAT_ID;
-
-        if (botToken && chatId) {
-            const message = `
-🔔 *New Deposit Request*
-👤 *User:* ${username} (${user.email})
-💸 *Amount:* ₹${amount}
-🔗 *UTR:* ${utr}
-⏰ *Time:* ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
-            `;
-            const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
-            fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
-                    chat_id: chatId, 
-                    text: message,
-                    parse_mode: 'Markdown' 
-                }),
-            }).catch(error => console.error("Error sending Telegram notification:", error));
-        }
     } catch (error) {
         console.error("Error submitting deposit:", error);
         return { success: false, error: "Failed to submit deposit request." };
@@ -119,32 +94,6 @@ export async function submitWithdrawal(user: User | null, formData: { name: stri
         revalidatePath('/transactions');
         revalidatePath('/admin');
         revalidatePath('/dashboard'); // for balance update
-
-        const userDoc = await getDoc(doc(db, "users", user.uid));
-        const username = userDoc.data()?.name || user.email;
-
-        const botToken = process.env.TELEGRAM_BOT_TOKEN;
-        const chatId = process.env.TELEGRAM_CHAT_ID;
-
-        if (botToken && chatId) {
-            const message = `
-🔔 *New Withdrawal Request*
-👤 *User:* ${username} (${user.email})
-💸 *Amount:* ₹${formData.amount}
-🏦 *Details:* ${formData.bankDetails}
-⏰ *Time:* ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
-            `;
-            const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
-            fetch(url, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ 
-                    chat_id: chatId, 
-                    text: message,
-                    parse_mode: 'Markdown' 
-                }),
-            }).catch(error => console.error("Error sending Telegram notification:", error));
-        }
 
         return { success: true };
     } catch (error: any) {
