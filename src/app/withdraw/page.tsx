@@ -14,6 +14,7 @@ import { useTransition, useState } from "react";
 import { submitWithdrawal } from "../actions";
 import { motion } from "framer-motion";
 import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/use-auth";
 
 export default function WithdrawPage() {
     const { toast } = useToast();
@@ -22,6 +23,7 @@ export default function WithdrawPage() {
     const [name, setName] = useState("");
     const [bankDetails, setBankDetails] = useState("");
     const [amount, setAmount] = useState("");
+    const { user } = useAuth();
 
 
     const handleWithdraw = (e: React.FormEvent) => {
@@ -44,7 +46,7 @@ export default function WithdrawPage() {
         }
 
         startTransition(async () => {
-            const result = await submitWithdrawal({ name, bankDetails, amount: Number(amount) });
+            const result = await submitWithdrawal(user, { name, bankDetails, amount: Number(amount) });
             if (result.success) {
                 router.push("/withdraw/success");
             } else {

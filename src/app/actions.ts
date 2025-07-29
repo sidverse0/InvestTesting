@@ -8,22 +8,9 @@ import { revalidatePath } from "next/cache";
 import { User } from "firebase/auth";
 
 
-// Helper to get authenticated user on the server
-async function getAuthenticatedUser(): Promise<User | null> {
-    return new Promise((resolve, reject) => {
-        const unsubscribe = auth.onIdTokenChanged(user => {
-            unsubscribe();
-            resolve(user);
-        }, error => {
-            unsubscribe();
-            reject(error);
-        });
-    });
-}
+// This helper is no longer needed and has been removed.
 
-
-export async function submitDeposit(formData: { amount: number; utr: string }) {
-    const user = await getAuthenticatedUser();
+export async function submitDeposit(user: User | null, formData: { amount: number; utr: string }) {
     if (!user) {
         return { success: false, error: "You must be logged in to deposit." };
     }
@@ -61,8 +48,7 @@ export async function submitDeposit(formData: { amount: number; utr: string }) {
     }
 }
 
-export async function submitWithdrawal(formData: { name: string; bankDetails: string; amount: number; }) {
-    const user = await getAuthenticatedUser();
+export async function submitWithdrawal(user: User | null, formData: { name: string; bankDetails: string; amount: number; }) {
     if (!user) {
         return { success: false, error: "You must be logged in to withdraw." };
     }
@@ -147,8 +133,7 @@ async function sendTelegramNotification(message: string) {
     }
 }
 
-export async function updateTransactionStatus(transactionId: string, newStatus: 'success' | 'failed') {
-    const user = await getAuthenticatedUser();
+export async function updateTransactionStatus(user: User | null, transactionId: string, newStatus: 'success' | 'failed') {
     // Explicitly check if the current user is the admin
     if (!user || user.email !== process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
         return { success: false, error: "Unauthorized: You are not an admin." };
@@ -205,8 +190,7 @@ export async function updateTransactionStatus(transactionId: string, newStatus: 
     }
 }
 
-export async function investInPlan(planId: string, principal: number, planName: string) {
-    const user = await getAuthenticatedUser();
+export async function investInPlan(user: User | null, planId: string, principal: number, planName: string) {
     if (!user) {
         return { success: false, error: "You must be logged in to invest." };
     }

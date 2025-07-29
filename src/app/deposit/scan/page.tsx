@@ -12,12 +12,14 @@ import { submitDeposit } from "../../actions";
 import { Loader2, QrCode, ClipboardCheck, ArrowLeft } from "lucide-react";
 import { motion } from "framer-motion";
 import { useSearchParams, useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/use-auth";
 
 function ScanPageContent() {
     const { toast } = useToast();
     const router = useRouter();
     const searchParams = useSearchParams();
     const [isPending, startTransition] = useTransition();
+    const { user } = useAuth();
     
     const [amount, setAmount] = useState<number | null>(null);
     const [utr, setUtr] = useState("");
@@ -53,7 +55,7 @@ function ScanPageContent() {
         }
 
         startTransition(async () => {
-            const result = await submitDeposit({ amount, utr });
+            const result = await submitDeposit(user, { amount, utr });
             if (result.success) {
                 router.push('/deposit/success');
             } else {

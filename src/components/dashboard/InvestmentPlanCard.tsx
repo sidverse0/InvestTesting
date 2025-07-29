@@ -20,11 +20,11 @@ type InvestmentPlanCardProps = {
 export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
-  const { appUser } = useAuth();
+  const { appUser, user } = useAuth();
   const router = useRouter();
 
   const handleInvest = () => {
-    if (!appUser) {
+    if (!appUser || !user) {
         toast({
             title: "Not Logged In",
             description: "You need to be logged in to invest.",
@@ -46,7 +46,7 @@ export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
     }
 
     startTransition(async () => {
-        const result = await investInPlan(plan.id, plan.principal, plan.name);
+        const result = await investInPlan(user, plan.id, plan.principal, plan.name);
         if (result.success) {
             toast({
                 title: "Investment Successful!",

@@ -24,6 +24,7 @@ import { Button } from "../ui/button";
 import { updateTransactionStatus } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "../ui/separator";
+import { useAuth } from "@/hooks/use-auth";
 
 type TransactionHistoryProps = {
   transactions: Transaction[];
@@ -65,10 +66,11 @@ const statusInfo: { [key: string]: { icon: React.ReactNode; variant: string; cla
 function ActionButtons({ txId }: { txId: string }) {
     const [loading, setLoading] = useState<"approve" | "reject" | null>(null);
     const { toast } = useToast();
+    const { user } = useAuth();
 
     const handleAction = async (status: 'success' | 'failed') => {
         setLoading(status === 'success' ? 'approve' : 'reject');
-        const result = await updateTransactionStatus(txId, status);
+        const result = await updateTransactionStatus(user, txId, status);
         if (result.success) {
             toast({ title: "Transaction updated" });
         } else {
@@ -222,4 +224,3 @@ export default function TransactionHistory({ transactions, showFilters = false, 
     </Card>
   );
 }
-
