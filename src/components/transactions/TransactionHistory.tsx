@@ -93,27 +93,34 @@ function ActionButtons({ txId }: { txId: string }) {
     )
 }
 
-function AdminTransactionDetails({ tx }: { tx: Transaction }) {
-    const [userName, setUserName] = useState<string>('Loading...');
+function TransactionDetails({ tx, isAdminView }: { tx: Transaction, isAdminView?: boolean }) {
+    const [userName, setUserName] = useState<string | null>(null);
 
     useEffect(() => {
-        const fetchUserName = async () => {
-            const userDocRef = doc(db, 'users', tx.uid);
-            const userDoc = await getDoc(userDocRef);
-            if (userDoc.exists()) {
-                setUserName(userDoc.data().name || 'N/A');
-            } else {
-                setUserName('User not found');
-            }
-        };
-        fetchUserName();
-    }, [tx.uid]);
+        if (isAdminView) {
+            const fetchUserName = async () => {
+                const userDocRef = doc(db, 'users', tx.uid);
+                const userDoc = await getDoc(userDocRef);
+                if (userDoc.exists()) {
+                    setUserName(userDoc.data().name || 'N/A');
+                } else {
+                    setUserName('User not found');
+                }
+            };
+            fetchUserName();
+        }
+    }, [tx.uid, isAdminView]);
 
+    const mainDetail = tx.type === 'deposit' 
+        ? `Deposit via UPI`
+        : tx.details;
+    
     return (
         <>
-            <p className="font-medium capitalize">{tx.details}</p>
-            <p className="text-sm text-muted-foreground">{`User: ${userName}`}</p>
+            <p className="font-medium capitalize">{mainDetail}</p>
+            {isAdminView && userName && <p className="text-sm text-muted-foreground">{`User: ${userName}`}</p>}
             {tx.utr && <p className="text-sm text-muted-foreground">{`UTR: ${tx.utr}`}</p>}
+            {tx.planName && <p className="text-sm text-muted-foreground">{`Plan: ${tx.planName}`}</p>}
         </>
     );
 }
@@ -162,7 +169,7 @@ export default function TransactionHistory({ transactions, showFilters = false, 
                       {transactionIcons[tx.type]}
                     </div>
                     <div>
-                      {isAdminView ? <AdminTransactionDetails tx={tx} /> : <p className="font-medium capitalize">{tx.details}</p>}
+                      <TransactionDetails tx={tx} isAdminView={isAdminView} />
                       <p className="text-sm text-muted-foreground">{format(tx.date.toDate(), "PPp")}</p>
                     </div>
                   </div>
@@ -215,13 +222,7 @@ export default function TransactionHistory({ transactions, showFilters = false, 
                         </div>
                         </TableCell>
                         <TableCell>
-                          {isAdminView ? <AdminTransactionDetails tx={tx} /> :
-                            <>
-                                <p className="font-medium capitalize">{tx.details}</p>
-                                {tx.utr && <p className="text-sm text-muted-foreground">{`UTR: ${tx.utr}`}</p>}
-                                {tx.planName && <p className="text-sm text-muted-foreground">{`Plan: ${tx.planName}`}</p>}
-                            </>
-                          }
+                          <TransactionDetails tx={tx} isAdminView={isAdminView} />
                         </TableCell>
                         <TableCell className={`text-right font-semibold ${tx.type === 'withdraw' || tx.type === 'investment' ? 'text-red-600' : 'text-green-600'}`}>
                             {tx.type === 'withdraw' || tx.type === 'investment' ? '-' : '+'}₹{tx.amount.toLocaleString("en-IN", {maximumFractionDigits: 2})}

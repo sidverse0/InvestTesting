@@ -14,7 +14,7 @@ import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { auth, db } from '@/lib/firebase';
 import { doc, setDoc, getDoc, Timestamp, addDoc, collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
-import { type User as AppUser } from '@/lib/types';
+import { type User } from '@/lib/types';
 import { useAuth } from '@/hooks/use-auth';
 
 export default function SignupPage() {
@@ -40,13 +40,14 @@ export default function SignupPage() {
       const userSnap = await getDoc(userRef);
 
       if (!userSnap.exists()) {
-          const newUser: AppUser = {
+          const newUser: User = {
               uid: firebaseUser.uid,
               name: name,
               email: email,
               balance: 50, // Sign-up bonus
               loginStreak: 1,
               lastLoginBonus: Timestamp.now(),
+              avatarUrl: '',
           };
           await setDoc(userRef, newUser);
 

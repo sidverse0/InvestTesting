@@ -78,9 +78,11 @@ async function processDailyTasks(user: User, appUser: AppUser): Promise<AppUser>
         
         // Mark as completed if duration is over
         const endDate = new Date(investmentDate.getTime() + plan.duration * 24 * 60 * 60 * 1000);
-        if (now >= endDate && investment.status !== 'completed') {
-             batch.update(investmentDoc.ref, { status: 'completed' });
-             needsBatchCommit = true;
+        if (now >= endDate) {
+             if (investment.status !== 'completed') {
+                batch.update(investmentDoc.ref, { status: 'completed' });
+                needsBatchCommit = true;
+             }
              continue; // No more returns for this one
         }
 
@@ -111,7 +113,8 @@ async function processDailyTasks(user: User, appUser: AppUser): Promise<AppUser>
 
     if (totalDailyReturn > 0) {
         // Update balance in one go for all daily returns
-        const currentBalance = (await getDoc(userRef)).data()?.balance || updatedAppUser.balance;
+        const tempUserDoc = await getDoc(userRef); // get latest balance before update
+        const currentBalance = tempUserDoc.data()?.balance || updatedAppUser.balance;
         const newBalance = currentBalance + totalDailyReturn;
         batch.update(userRef, { balance: newBalance });
         updatedAppUser = { ...updatedAppUser, balance: newBalance };
@@ -148,10 +151,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setAppUser(updatedAppUser);
 
         } else {
-            const newUser: AppUser = {
+             const newUser: AppUser = {
                 uid: user.uid,
-                email: user.email!,
                 name: user.displayName || 'New User',
+                email: user.email!,
                 balance: 50, // Sign-up bonus
                 loginStreak: 1,
                 lastLoginBonus: Timestamp.now(),

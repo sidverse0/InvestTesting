@@ -8,8 +8,6 @@ import { revalidatePath } from "next/cache";
 import { User } from "firebase/auth";
 
 
-// This helper is no longer needed and has been removed.
-
 export async function submitDeposit(user: User | null, formData: { amount: number; utr: string }) {
     if (!user) {
         return { success: false, error: "You must be logged in to deposit." };
@@ -23,7 +21,7 @@ export async function submitDeposit(user: User | null, formData: { amount: numbe
             type: 'deposit',
             status: 'pending',
             date: Timestamp.now(),
-            details: `Deposit via UPI - UTR: ${formData.utr}`
+            details: `Deposit via UPI`
         });
 
         revalidatePath('/transactions');
@@ -32,14 +30,30 @@ export async function submitDeposit(user: User | null, formData: { amount: numbe
         const userDoc = await getDoc(doc(db, "users", user.uid));
         const username = userDoc.data()?.name || user.email;
 
-        const message = `
+        // Note: Telegram notifications are sent from the server, so env variables are fine here.
+        const botToken = process.env.TELEGRAM_BOT_TOKEN;
+        const chatId = process.env.TELEGRAM_CHAT_ID;
+
+        if (botToken && chatId) {
+            const message = `
 🔔 *New Deposit Request*
 👤 *User:* ${username} (${user.email})
 💸 *Amount:* ₹${formData.amount}
 🔗 *UTR:* ${formData.utr}
 ⏰ *Time:* ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
-        `;
-        await sendTelegramNotification(message);
+            `;
+            const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    chat_id: chatId, 
+                    text: message,
+                    parse_mode: 'Markdown' 
+                }),
+            }).catch(error => console.error("Error sending Telegram notification:", error));
+        }
+
 
         return { success: true };
     } catch (error) {
@@ -92,44 +106,33 @@ export async function submitWithdrawal(user: User | null, formData: { name: stri
         const userDoc = await getDoc(doc(db, "users", user.uid));
         const username = userDoc.data()?.name || user.email;
 
-        const message = `
+        const botToken = process.env.TELEGRAM_BOT_TOKEN;
+        const chatId = process.env.TELEGRAM_CHAT_ID;
+
+        if (botToken && chatId) {
+            const message = `
 🔔 *New Withdrawal Request*
 👤 *User:* ${username} (${user.email})
 💸 *Amount:* ₹${formData.amount}
 🏦 *Details:* ${formData.bankDetails}
 ⏰ *Time:* ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
-        `;
-        await sendTelegramNotification(message);
+            `;
+            const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ 
+                    chat_id: chatId, 
+                    text: message,
+                    parse_mode: 'Markdown' 
+                }),
+            }).catch(error => console.error("Error sending Telegram notification:", error));
+        }
 
         return { success: true };
     } catch (error: any) {
         console.error("Error submitting withdrawal:", error);
         return { success: false, error: typeof error === 'string' ? error : "Failed to submit withdrawal request." };
-    }
-}
-
-async function sendTelegramNotification(message: string) {
-    const botToken = process.env.TELEGRAM_BOT_TOKEN;
-    const chatId = process.env.TELEGRAM_CHAT_ID;
-
-    if (!botToken || !chatId) {
-        console.warn("Telegram bot token or chat ID not set. Skipping notification.");
-        return;
-    }
-
-    const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
-    try {
-        await fetch(url, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-                chat_id: chatId, 
-                text: message,
-                parse_mode: 'Markdown' 
-            }),
-        });
-    } catch (error) {
-        console.error("Error sending Telegram notification:", error);
     }
 }
 
@@ -155,26 +158,24 @@ export async function updateTransactionStatus(user: User | null, transactionId: 
             firestoreTransaction.update(transactionRef, { status: newStatus });
 
             if (newStatus === 'success') {
-                const userDoc = await firestoreTransaction.get(userRef);
-                 if (!userDoc.exists()) throw new Error("User not found!");
-                const currentBalance = userDoc.data().balance;
-                let newBalance = currentBalance;
-
                 if (txData.type === 'deposit') {
-                    newBalance += txData.amount;
+                    const userDoc = await firestoreTransaction.get(userRef);
+                    if (!userDoc.exists()) throw new Error("User not found!");
+                    const currentBalance = userDoc.data().balance;
+                    const newBalance = currentBalance + txData.amount;
+                    firestoreTransaction.update(userRef, { balance: newBalance });
                 }
                 // For 'withdraw', balance is already debited. No change on success.
-                firestoreTransaction.update(userRef, { balance: newBalance });
 
             } else if (newStatus === 'failed') {
-                 const userDoc = await firestoreTransaction.get(userRef);
-                 if (!userDoc.exists()) throw new Error("User not found!");
-                const currentBalance = userDoc.data().balance;
-                
-                // If a withdrawal fails, refund the amount.
+                 // If a withdrawal fails, refund the amount.
                 if (txData.type === 'withdraw') {
+                    const userDoc = await firestoreTransaction.get(userRef);
+                    if (!userDoc.exists()) throw new Error("User not found!");
+                    const currentBalance = userDoc.data().balance;
                     firestoreTransaction.update(userRef, { balance: currentBalance + txData.amount });
                 }
+                // For deposit, no balance change on failure.
             }
         });
 

@@ -32,7 +32,7 @@ function ScanPageContent() {
             // Redirect back if amount is invalid or not present
             router.push('/deposit');
         }
-    }, [searchParams]);
+    }, [searchParams, router]);
 
 
     const handleDeposit = (e: React.FormEvent) => {
@@ -151,7 +151,7 @@ function ScanPageContent() {
 
 export default function ScanPage() {
     return (
-        <Suspense fallback={<div>Loading...</div>}>
+        <Suspense fallback={<div className="flex h-screen w-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>}>
             <ScanPageContent />
         </Suspense>
     )
