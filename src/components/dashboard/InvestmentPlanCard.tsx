@@ -49,6 +49,7 @@ export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
                 title: "Investment Successful!",
                 description: `You have invested ₹${plan.principal} in the ${plan.name}.`,
             });
+            router.push('/investments/success');
         } else {
             toast({
                 title: "Investment Failed",
