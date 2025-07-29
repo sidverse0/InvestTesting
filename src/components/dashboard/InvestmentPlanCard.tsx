@@ -25,20 +25,10 @@ export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
 
   const handleInvest = () => {
     if (!appUser || !user) {
-        toast({
-            title: "Not Logged In",
-            description: "You need to be logged in to invest.",
-            variant: "destructive",
-        });
         return;
     }
 
     if (appUser.balance < plan.principal) {
-        toast({
-            title: "Insufficient Balance",
-            description: `You need at least ₹${plan.principal.toLocaleString()} to invest. Please deposit more funds.`,
-            variant: "destructive",
-        });
         return;
     }
 
