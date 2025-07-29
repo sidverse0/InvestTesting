@@ -21,18 +21,17 @@ function ScanPageContent() {
     const [isPending, startTransition] = useTransition();
     const { user } = useAuth();
     
-    const [amount, setAmount] = useState<number | null>(null);
+    const amountStr = searchParams.get('amount');
+    const amount = amountStr ? Number(amountStr) : null;
     const [utr, setUtr] = useState("");
 
+    // If amount is not a valid number, redirect immediately.
+    // This check runs only on the client-side after hydration.
     useEffect(() => {
-        const amountParam = searchParams.get('amount');
-        if (amountParam && !isNaN(Number(amountParam))) {
-            setAmount(Number(amountParam));
-        } else {
-            // Redirect back if amount is invalid or not present
-            router.push('/deposit');
+        if (amount === null || isNaN(amount)) {
+            router.replace('/deposit');
         }
-    }, [searchParams, router]);
+    }, [amount, router]);
 
 
     const handleDeposit = (e: React.FormEvent) => {
@@ -73,7 +72,7 @@ function ScanPageContent() {
         visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
     };
 
-    if (amount === null) {
+    if (amount === null || isNaN(amount)) {
         return (
             <div className="flex h-full items-center justify-center">
                 <Loader2 className="h-8 w-8 animate-spin" />
