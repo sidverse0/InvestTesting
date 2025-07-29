@@ -5,10 +5,23 @@ import { auth, db } from "@/lib/firebase";
 import { Transaction } from "@/lib/types";
 import { collection, addDoc, Timestamp, doc, updateDoc, writeBatch, runTransaction, getDoc } from "firebase/firestore";
 import { revalidatePath } from "next/cache";
+import { User } from "firebase/auth";
+
+
+// Helper to get authenticated user on the server
+async function getAuthenticatedUser(): Promise<User | null> {
+    const user = await new Promise<User | null>((resolve) => {
+        const unsubscribe = auth.onAuthStateChanged(user => {
+            unsubscribe();
+            resolve(user);
+        });
+    });
+    return user;
+}
 
 
 export async function submitDeposit(formData: { amount: number; utr: string }) {
-    const user = auth.currentUser;
+    const user = await getAuthenticatedUser();
     if (!user) {
         return { success: false, error: "You must be logged in to deposit." };
     }
@@ -47,7 +60,7 @@ export async function submitDeposit(formData: { amount: number; utr: string }) {
 }
 
 export async function submitWithdrawal(formData: { name: string; bankDetails: string; amount: number; }) {
-    const user = auth.currentUser;
+    const user = await getAuthenticatedUser();
     if (!user) {
         return { success: false, error: "You must be logged in to withdraw." };
     }
@@ -133,7 +146,7 @@ async function sendTelegramNotification(message: string) {
 }
 
 export async function updateTransactionStatus(transactionId: string, newStatus: 'success' | 'failed') {
-    const user = auth.currentUser;
+    const user = await getAuthenticatedUser();
     // Explicitly check if the current user is the admin
     if (!user || user.email !== process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
         return { success: false, error: "Unauthorized: You are not an admin." };
@@ -191,7 +204,7 @@ export async function updateTransactionStatus(transactionId: string, newStatus: 
 }
 
 export async function investInPlan(planId: string, principal: number, planName: string) {
-    const user = auth.currentUser;
+    const user = await getAuthenticatedUser();
     if (!user) {
         return { success: false, error: "You must be logged in to invest." };
     }
