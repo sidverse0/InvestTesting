@@ -23,6 +23,7 @@ import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
 import { Button } from "../ui/button";
 import { updateTransactionStatus } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
+import { Separator } from "../ui/separator";
 
 type TransactionHistoryProps = {
   transactions: Transaction[];
@@ -100,14 +101,14 @@ export default function TransactionHistory({ transactions, showFilters = false, 
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center justify-between">
+      <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
             <CardTitle className="font-headline">{isAdminView ? "Pending Transactions" : "Recent Transactions"}</CardTitle>
             <CardDescription>{isAdminView ? "Approve or reject user transactions." : "An overview of your recent financial activity."}</CardDescription>
         </div>
         {showFilters && (
             <Tabs value={filter} onValueChange={setFilter}>
-                <TabsList className="flex-wrap h-auto">
+                <TabsList className="grid grid-cols-3 sm:grid-cols-6 h-auto w-full sm:w-auto">
                     <TabsTrigger value="all">All</TabsTrigger>
                     <TabsTrigger value="deposit">Deposits</TabsTrigger>
                     <TabsTrigger value="withdraw">Withdrawals</TabsTrigger>
@@ -119,63 +120,106 @@ export default function TransactionHistory({ transactions, showFilters = false, 
         )}
       </CardHeader>
       <CardContent>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="w-[80px]">Type</TableHead>
-              <TableHead>Details</TableHead>
-              {isAdminView && <TableHead>User ID</TableHead>}
-              <TableHead className="text-right">Amount</TableHead>
-              <TableHead className="text-center">Status</TableHead>
-              <TableHead className="text-right">Date</TableHead>
-              {isAdminView && <TableHead className="text-center">Actions</TableHead>}
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredTransactions.length === 0 && (
-                <TableRow>
-                    <TableCell colSpan={isAdminView ? 7 : 5} className="text-center h-24">No transactions found.</TableCell>
-                </TableRow>
-            )}
-            {filteredTransactions.map((tx) => (
-              <TableRow key={tx.id}>
-                <TableCell>
-                  <div className="flex justify-center items-center h-10 w-10 rounded-full bg-muted">
-                    {transactionIcons[tx.type]}
+        {/* Mobile View */}
+        <div className="md:hidden space-y-4">
+          {filteredTransactions.length === 0 ? (
+             <div className="text-center p-8 text-muted-foreground">No transactions found.</div>
+          ) : (
+            filteredTransactions.map((tx) => (
+              <div key={tx.id} className="p-4 rounded-lg border bg-muted/20 space-y-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="flex justify-center items-center h-10 w-10 rounded-full bg-muted">
+                      {transactionIcons[tx.type]}
+                    </div>
+                    <div>
+                      <p className="font-medium capitalize">{tx.details}</p>
+                      <p className="text-sm text-muted-foreground">{format(tx.date.toDate(), "PPp")}</p>
+                    </div>
                   </div>
-                </TableCell>
-                <TableCell>
-                  <p className="font-medium capitalize">{tx.details}</p>
-                  <p className="text-sm text-muted-foreground">{tx.utr ? `UTR: ${tx.utr}` : tx.planName || ''}</p>
-                </TableCell>
-                {isAdminView && <TableCell><p className="text-xs">{tx.uid}</p></TableCell>}
-                <TableCell className={`text-right font-semibold ${tx.type === 'withdraw' || tx.type === 'investment' ? 'text-red-600' : 'text-green-600'}`}>
+                   <p className={`font-semibold text-lg ${tx.type === 'withdraw' || tx.type === 'investment' ? 'text-red-600' : 'text-green-600'}`}>
                     {tx.type === 'withdraw' || tx.type === 'investment' ? '-' : '+'}₹{tx.amount.toLocaleString("en-IN", {maximumFractionDigits: 2})}
-                </TableCell>
-                <TableCell className="text-center">
-                  <Badge variant={statusInfo[tx.status].variant as any} className={`${statusInfo[tx.status].className} hover:${statusInfo[tx.status].className} gap-1`}>
-                    {statusInfo[tx.status].icon}
-                    <span className="capitalize">{tx.status}</span>
-                  </Badge>
-                </TableCell>
-                <TableCell className="text-right text-muted-foreground">
-                    {format(tx.date.toDate(), "PP")}
-                </TableCell>
+                   </p>
+                </div>
                 {isAdminView && tx.status === 'pending' && (
-                    <TableCell className="text-center">
-                        <ActionButtons txId={tx.id} />
-                    </TableCell>
+                  <>
+                    <Separator />
+                    <ActionButtons txId={tx.id} />
+                  </>
                 )}
-                 {isAdminView && tx.status !== 'pending' && (
-                    <TableCell className="text-center text-muted-foreground text-xs">
-                        -
-                    </TableCell>
-                 )}
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+                 <div className="flex justify-end">
+                    <Badge variant={statusInfo[tx.status].variant as any} className={`${statusInfo[tx.status].className} hover:${statusInfo[tx.status].className} gap-1`}>
+                      {statusInfo[tx.status].icon}
+                      <span className="capitalize">{tx.status}</span>
+                    </Badge>
+                 </div>
+              </div>
+            ))
+          )}
+        </div>
+
+
+        {/* Desktop View */}
+        <div className="hidden md:block">
+            <Table>
+                <TableHeader>
+                    <TableRow>
+                    <TableHead className="w-[80px]">Type</TableHead>
+                    <TableHead>Details</TableHead>
+                    {isAdminView && <TableHead>User ID</TableHead>}
+                    <TableHead className="text-right">Amount</TableHead>
+                    <TableHead className="text-center">Status</TableHead>
+                    <TableHead className="text-right">Date</TableHead>
+                    {isAdminView && <TableHead className="text-center">Actions</TableHead>}
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {filteredTransactions.length === 0 && (
+                        <TableRow>
+                            <TableCell colSpan={isAdminView ? 7 : 5} className="text-center h-24">No transactions found.</TableCell>
+                        </TableRow>
+                    )}
+                    {filteredTransactions.map((tx) => (
+                    <TableRow key={tx.id}>
+                        <TableCell>
+                        <div className="flex justify-center items-center h-10 w-10 rounded-full bg-muted">
+                            {transactionIcons[tx.type]}
+                        </div>
+                        </TableCell>
+                        <TableCell>
+                        <p className="font-medium capitalize">{tx.details}</p>
+                        <p className="text-sm text-muted-foreground">{tx.utr ? `UTR: ${tx.utr}` : tx.planName || ''}</p>
+                        </TableCell>
+                        {isAdminView && <TableCell><p className="text-xs">{tx.uid}</p></TableCell>}
+                        <TableCell className={`text-right font-semibold ${tx.type === 'withdraw' || tx.type === 'investment' ? 'text-red-600' : 'text-green-600'}`}>
+                            {tx.type === 'withdraw' || tx.type === 'investment' ? '-' : '+'}₹{tx.amount.toLocaleString("en-IN", {maximumFractionDigits: 2})}
+                        </TableCell>
+                        <TableCell className="text-center">
+                        <Badge variant={statusInfo[tx.status].variant as any} className={`${statusInfo[tx.status].className} hover:${statusInfo[tx.status].className} gap-1`}>
+                            {statusInfo[tx.status].icon}
+                            <span className="capitalize">{tx.status}</span>
+                        </Badge>
+                        </TableCell>
+                        <TableCell className="text-right text-muted-foreground">
+                            {format(tx.date.toDate(), "PP")}
+                        </TableCell>
+                        {isAdminView && tx.status === 'pending' && (
+                            <TableCell className="text-center">
+                                <ActionButtons txId={tx.id} />
+                            </TableCell>
+                        )}
+                        {isAdminView && tx.status !== 'pending' && (
+                            <TableCell className="text-center text-muted-foreground text-xs">
+                                -
+                            </TableCell>
+                        )}
+                    </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </div>
       </CardContent>
     </Card>
   );
 }
+
