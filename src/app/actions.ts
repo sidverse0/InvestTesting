@@ -10,13 +10,15 @@ import { User } from "firebase/auth";
 
 // Helper to get authenticated user on the server
 async function getAuthenticatedUser(): Promise<User | null> {
-    const user = await new Promise<User | null>((resolve) => {
-        const unsubscribe = auth.onAuthStateChanged(user => {
+    return new Promise((resolve, reject) => {
+        const unsubscribe = auth.onIdTokenChanged(user => {
             unsubscribe();
             resolve(user);
+        }, error => {
+            unsubscribe();
+            reject(error);
         });
     });
-    return user;
 }
 
 
