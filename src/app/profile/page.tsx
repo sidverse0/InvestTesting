@@ -2,17 +2,13 @@
 "use client";
 
 import AppLayout from "@/components/AppLayout";
-import InvestmentList from "@/components/profile/InvestmentList";
 import ProfileInfo from "@/components/profile/ProfileInfo";
 import { useAuth } from "@/hooks/use-auth";
-import { db, auth } from "@/lib/firebase";
-import { Transaction } from "@/lib/types";
-import { collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
-import { useEffect, useState } from "react";
+import { auth } from "@/lib/firebase";
 import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { LogOut, History } from "lucide-react";
+import { LogOut, History, Briefcase } from "lucide-react";
 import { signOut } from "firebase/auth";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
@@ -20,53 +16,9 @@ import Link from "next/link";
 
 
 export default function ProfilePage() {
-    const { appUser, user } = useAuth();
-    const [transactions, setTransactions] = useState<Transaction[]>([]);
-    const [investments, setInvestments] = useState<Transaction[]>([]);
+    const { appUser } = useAuth();
     const { toast } = useToast();
     const router = useRouter();
-
-
-    useEffect(() => {
-        if (!user) return;
-
-        // Listener for all transactions
-        const transQuery = query(
-            collection(db, "transactions"), 
-            where("uid", "==", user.uid),
-            orderBy("date", "desc")
-        );
-
-        const unsubscribeTransactions = onSnapshot(transQuery, (querySnapshot) => {
-            const userTransactions: Transaction[] = [];
-            querySnapshot.forEach((doc) => {
-                userTransactions.push({ id: doc.id, ...doc.data() } as Transaction);
-            });
-            setTransactions(userTransactions);
-        });
-
-        // Listener for investment transactions specifically
-        const investQuery = query(
-            collection(db, "transactions"),
-            where("uid", "==", user.uid),
-            where("type", "==", "investment"),
-            orderBy("date", "desc")
-        );
-
-        const unsubscribeInvestments = onSnapshot(investQuery, (querySnapshot) => {
-            const userInvestments: Transaction[] = [];
-            querySnapshot.forEach((doc) => {
-                userInvestments.push({ id: doc.id, ...doc.data() } as Transaction);
-            });
-            setInvestments(userInvestments);
-        });
-
-
-        return () => {
-            unsubscribeTransactions();
-            unsubscribeInvestments();
-        };
-    }, [user]);
 
     const handleLogout = async () => {
         try {
@@ -83,9 +35,6 @@ export default function ProfilePage() {
           toast({ title: "Logout failed", variant: "destructive" });
         }
     };
-
-    const activeInvestments = investments.filter(inv => inv.status === 'success');
-    const completedInvestments = investments.filter(inv => inv.status === 'completed');
 
     const containerVariants = {
         hidden: { opacity: 0 },
@@ -122,27 +71,20 @@ export default function ProfilePage() {
                    </motion.div>
                    
                    <motion.div variants={itemVariants}>
-                    <Card>
-                        <CardHeader>
-                            <CardTitle className="font-headline">My Investments</CardTitle>
-                            <CardDescription>An overview of your investment portfolio.</CardDescription>
-                        </CardHeader>
-                        <CardContent className="grid md:grid-cols-2 gap-8">
-                            <InvestmentList title="Active Investments" investments={activeInvestments} />
-                            <InvestmentList title="Completed Investments" investments={completedInvestments} />
-                        </CardContent>
-                    </Card>
-                   </motion.div>
-                   
-                   <motion.div variants={itemVariants}>
                         <Card>
-                            <CardHeader>
-                                <CardTitle className="font-headline">Transaction History</CardTitle>
-                                <CardDescription>View your complete transaction record.</CardDescription>
+                             <CardHeader>
+                                <CardTitle className="font-headline">My Portfolio</CardTitle>
+                                <CardDescription>View your investments and transaction history.</CardDescription>
                             </CardHeader>
-                            <CardContent>
+                            <CardContent className="grid sm:grid-cols-2 gap-4">
+                                <Link href="/investments" passHref>
+                                    <Button className="w-full font-bold" variant="outline">
+                                        <Briefcase className="mr-2 h-4 w-4" />
+                                        View Investments
+                                    </Button>
+                                </Link>
                                 <Link href="/transactions" passHref>
-                                    <Button className="w-full font-bold">
+                                    <Button className="w-full font-bold" variant="outline">
                                         <History className="mr-2 h-4 w-4" />
                                         View Transactions
                                     </Button>

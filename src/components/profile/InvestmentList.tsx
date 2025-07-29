@@ -9,17 +9,15 @@ import { formatDistanceToNow } from "date-fns";
 import { Banknote, CheckCheck } from "lucide-react";
 
 type InvestmentListProps = {
-    title: string;
     investments: Transaction[];
 }
 
-export default function InvestmentList({ title, investments }: InvestmentListProps) {
+export default function InvestmentList({ investments }: InvestmentListProps) {
     return (
-        <div>
-            <h3 className="font-headline text-lg mb-4">{title}</h3>
+        <>
             {investments.length === 0 ? (
-                <div className="flex flex-col items-center justify-center p-8 rounded-lg border-2 border-dashed h-full">
-                    <p className="text-sm text-muted-foreground">No {title.toLowerCase()} found.</p>
+                <div className="flex flex-col items-center justify-center p-8 rounded-lg border-2 border-dashed h-full min-h-[150px]">
+                    <p className="text-sm text-muted-foreground">No investments found.</p>
                 </div>
             ) : (
                 <div className="space-y-4">
@@ -64,6 +62,6 @@ export default function InvestmentList({ title, investments }: InvestmentListPro
                     })}
                 </div>
             )}
-        </div>
+        </>
     );
 }
