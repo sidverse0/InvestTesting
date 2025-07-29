@@ -99,23 +99,28 @@ export async function submitWithdrawal(formData: { name: string; bankDetails: st
 }
 
 async function sendTelegramNotification(message: string) {
-    // In a real app, you would use a library like 'node-telegram-bot-api'
-    // or call a webhook for your Telegram bot.
-    // This is a placeholder.
-    console.log("TELEGRAM_NOTIFICATION:", message);
-    // const botToken = process.env.TELEGRAM_BOT_TOKEN;
-    // const chatId = process.env.TELEGRAM_CHAT_ID;
-    // const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
-    // try {
-    //     await fetch(url, {
-    //         method: 'POST',
-    //         headers: { 'Content-Type': 'application/json' },
-    //         body: JSON.stringify({ chat_id: chatId, text: message }),
-    //     });
-    // } catch (error) {
-    //     console.error("Failed to send Telegram notification:", error);
-    // }
-    return Promise.resolve();
+    const botToken = process.env.TELEGRAM_BOT_TOKEN;
+    const chatId = process.env.TELEGRAM_CHAT_ID;
+
+    if (!botToken || !chatId) {
+        console.warn("Telegram bot token or chat ID not set. Skipping notification.");
+        return;
+    }
+
+    const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
+    try {
+        const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: chatId, text: message }),
+        });
+        const result = await response.json();
+        if (!result.ok) {
+            console.error("Failed to send Telegram notification:", result.description);
+        }
+    } catch (error) {
+        console.error("Error sending Telegram notification:", error);
+    }
 }
 
 export async function updateTransactionStatus(transactionId: string, newStatus: 'success' | 'failed') {
