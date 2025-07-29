@@ -30,7 +30,8 @@ export default function InvestmentList({ title, investments }: InvestmentListPro
                          const investmentDate = inv.date.toDate();
                          const endDate = new Date(investmentDate.getTime() + plan.duration * 24 * 60 * 60 * 1000);
                          const now = new Date();
-                         const progress = Math.min(
+                         const isCompleted = inv.status === 'completed' || now >= endDate;
+                         const progress = isCompleted ? 100 : Math.min(
                              Math.floor(((now.getTime() - investmentDate.getTime()) / (endDate.getTime() - investmentDate.getTime())) * 100),
                              100
                          );
@@ -42,12 +43,12 @@ export default function InvestmentList({ title, investments }: InvestmentListPro
                                         <p className="font-semibold">{inv.planName}</p>
                                         <p className="text-xs text-muted-foreground">Invested: ₹{inv.amount}</p>
                                     </div>
-                                    <div className="flex items-center gap-2 text-primary font-bold">
-                                       {progress < 100 ? <Banknote className="h-5 w-5"/> : <CheckCheck className="h-5 w-5 text-green-500"/>}
+                                    <div className={`flex items-center gap-2 font-bold ${isCompleted ? 'text-green-500' : 'text-primary'}`}>
+                                       {isCompleted ? <CheckCheck className="h-5 w-5"/> : <Banknote className="h-5 w-5"/>}
                                         <p>₹{plan.returns}</p>
                                     </div>
                                 </div>
-                                {progress < 100 && (
+                                {!isCompleted && (
                                     <>
                                         <Progress value={progress} className="h-2" />
                                         <div className="flex justify-between items-center mt-2 text-xs text-muted-foreground">
