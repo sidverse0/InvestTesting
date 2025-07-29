@@ -13,7 +13,9 @@ export default function DepositPage() {
     const router = useRouter();
 
     const handleAmountSelect = (amount: number) => {
-        router.push(`/deposit/scan?amount=${amount}`);
+        if (amount > 0) {
+            router.push(`/deposit/scan?amount=${amount}`);
+        }
     }
 
     const containerVariants = {

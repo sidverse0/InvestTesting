@@ -7,11 +7,11 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
-import { useTransition, useState, Suspense } from "react";
+import { useTransition, useState, Suspense, useEffect } from "react";
 import { submitDeposit } from "../../actions";
 import { Loader2, QrCode, ClipboardCheck, ArrowLeft, AlertTriangle } from "lucide-react";
 import { motion } from "framer-motion";
-import { useSearchParams, useRouter, ReadonlyURLSearchParams } from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import type { User } from 'firebase/auth';
 
@@ -32,6 +32,14 @@ function DepositForm({ amount, user, router }: { amount: number, user: User | nu
         }
 
         startTransition(async () => {
+            if (!user) {
+                 toast({
+                    title: "Not Logged In",
+                    description: "You must be logged in to make a deposit.",
+                    variant: "destructive",
+                });
+                return;
+            }
             const result = await submitDeposit(user, { amount, utr });
             if (result.success) {
                 router.push('/deposit/success');
@@ -149,18 +157,37 @@ function InvalidAmountError({ router }: { router: ReturnType<typeof useRouter> }
 function ScanPageContent() {
     const searchParams = useSearchParams();
     const router = useRouter();
-    const { user } = useAuth();
+    const { user, loading } = useAuth();
     
-    const amountStr = searchParams.get('amount');
-    const amount = amountStr ? Number(amountStr) : null;
-    const isAmountValid = amount !== null && !isNaN(amount) && amount > 0;
+    const [amount, setAmount] = useState<number | null>(null);
+    const [isValid, setIsValid] = useState<boolean | null>(null);
 
-    if (!isAmountValid || amount === null) {
+    useEffect(() => {
+        const amountStr = searchParams.get('amount');
+        if (amountStr) {
+            const parsedAmount = Number(amountStr);
+            if (!isNaN(parsedAmount) && parsedAmount > 0) {
+                setAmount(parsedAmount);
+                setIsValid(true);
+            } else {
+                setIsValid(false);
+            }
+        } else {
+            setIsValid(false);
+        }
+    }, [searchParams]);
+
+    if (loading || isValid === null) {
+        return <div className="flex h-screen w-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
+    }
+
+    if (!isValid || amount === null) {
         return <InvalidAmountError router={router} />;
     }
 
     return <DepositForm amount={amount} user={user} router={router} />;
 }
+
 
 export default function ScanPage() {
     return (
