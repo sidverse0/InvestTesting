@@ -6,18 +6,26 @@ import InvestmentList from "@/components/profile/InvestmentList";
 import ProfileInfo from "@/components/profile/ProfileInfo";
 import TransactionHistory from "@/components/transactions/TransactionHistory";
 import { useAuth } from "@/hooks/use-auth";
-import { db } from "@/lib/firebase";
+import { db, auth } from "@/lib/firebase";
 import { Transaction } from "@/lib/types";
 import { collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
+import { LogOut } from "lucide-react";
+import { signOut } from "firebase/auth";
+import { useToast } from "@/hooks/use-toast";
+import { useRouter } from "next/navigation";
+
 
 export default function ProfilePage() {
     const { appUser, user } = useAuth();
     const [transactions, setTransactions] = useState<Transaction[]>([]);
     const [investments, setInvestments] = useState<Transaction[]>([]);
+    const { toast } = useToast();
+    const router = useRouter();
+
 
     useEffect(() => {
         if (!user) return;
@@ -60,6 +68,16 @@ export default function ProfilePage() {
         };
     }, [user]);
 
+    const handleLogout = async () => {
+        try {
+          await signOut(auth);
+          toast({ title: "Logged out successfully" });
+          router.push('/');
+        } catch (error) {
+          toast({ title: "Logout failed", variant: "destructive" });
+        }
+    };
+
     const activeInvestments = investments.filter(inv => inv.status === 'success');
     const completedInvestments = investments.filter(inv => inv.status === 'completed');
 
@@ -87,13 +105,6 @@ export default function ProfilePage() {
     return (
         <AppLayout>
             <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
-                <motion.div initial={{y: -20, opacity: 0}} animate={{y: 0, opacity: 1}} transition={{duration: 0.5}}>
-                    <h1 className="text-3xl font-bold tracking-tight font-headline">
-                        My Profile
-                    </h1>
-                     <p className="text-muted-foreground">Your personal and investment details.</p>
-                </motion.div>
-                
                 <motion.div 
                     initial="hidden"
                     animate="visible"
@@ -119,6 +130,13 @@ export default function ProfilePage() {
                    
                    <motion.div variants={itemVariants}>
                         <TransactionHistory transactions={transactions} showFilters />
+                   </motion.div>
+
+                   <motion.div variants={itemVariants}>
+                        <Button variant="destructive" className="w-full" onClick={handleLogout}>
+                            <LogOut className="mr-2 h-4 w-4" />
+                            Logout
+                        </Button>
                    </motion.div>
                 </motion.div>
             </div>
