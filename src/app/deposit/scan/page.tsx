@@ -9,24 +9,22 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
-import { useTransition, useState } from "react";
+import { useTransition, useState, useEffect } from "react";
 import { submitDeposit } from "../../actions";
 import { Loader2, QrCode, ClipboardCheck, ArrowLeft, AlertTriangle } from "lucide-react";
 import { motion } from "framer-motion";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
+import Link from "next/link";
 
-function ScanPageContent() {
+
+function DepositForm({ amount }: { amount: number }) {
     const router = useRouter();
-    const searchParams = useSearchParams();
-    const { user, loading } = useAuth();
+    const { user } = useAuth();
     const { toast } = useToast();
     const [isPending, startTransition] = useTransition();
     const [utr, setUtr] = useState("");
-
-    const amountStr = searchParams.get('amount');
-    const amount = Number(amountStr);
-
+    
     const handleDeposit = (e: React.FormEvent) => {
         e.preventDefault();
         if (!utr) {
@@ -38,15 +36,16 @@ function ScanPageContent() {
             return;
         }
 
+        if (!user) {
+             toast({
+                title: "Not Logged In",
+                description: "You must be logged in to make a deposit.",
+                variant: "destructive",
+            });
+            return;
+        }
+
         startTransition(async () => {
-            if (!user) {
-                 toast({
-                    title: "Not Logged In",
-                    description: "You must be logged in to make a deposit.",
-                    variant: "destructive",
-                });
-                return;
-            }
             const result = await submitDeposit(user, { amount, utr });
             if (result.success) {
                 router.push('/deposit/success');
@@ -60,42 +59,8 @@ function ScanPageContent() {
         });
     };
 
-    if (loading) {
-         return (
-            <AppLayout>
-                <div className="flex h-screen w-full items-center justify-center">
-                    <Loader2 className="h-8 w-8 animate-spin" />
-                </div>
-            </AppLayout>
-        );
-    }
-    
-    if (!amountStr || isNaN(amount) || amount <= 0) {
-        return (
-            <AppLayout>
-                <div className="flex-1 flex items-center justify-center p-4">
-                     <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5 }} className="w-full max-w-md mx-auto">
-                        <Card className="text-center">
-                            <CardContent className="p-8">
-                                <AlertTriangle className="h-16 w-16 text-destructive mx-auto mb-4" />
-                                <h1 className="text-2xl font-bold font-headline">Invalid Amount</h1>
-                                <p className="text-muted-foreground mt-2">
-                                    No deposit amount was selected. Please go back and choose an amount.
-                                </p>
-                                <Button onClick={() => router.push('/deposit')} className="mt-6 w-full">
-                                    <ArrowLeft className="mr-2 h-4 w-4" />
-                                    Go Back
-                                </Button>
-                            </CardContent>
-                        </Card>
-                    </motion.div>
-                </div>
-            </AppLayout>
-        );
-    }
-
     return (
-        <AppLayout>
+         <AppLayout>
             <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
                 <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
                      <Button variant="ghost" onClick={() => router.back()} className="mb-4">
@@ -153,11 +118,63 @@ function ScanPageContent() {
     );
 }
 
-// The main page export wraps the content in a Suspense boundary.
-// This is necessary because `useSearchParams` is a client-side hook.
+function InvalidAmountError() {
+     return (
+        <AppLayout>
+            <div className="flex-1 flex items-center justify-center p-4">
+                 <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.5 }} className="w-full max-w-md mx-auto">
+                    <Card className="text-center">
+                        <CardContent className="p-8">
+                            <AlertTriangle className="h-16 w-16 text-destructive mx-auto mb-4" />
+                            <h1 className="text-2xl font-bold font-headline">Invalid Amount</h1>
+                            <p className="text-muted-foreground mt-2">
+                                No deposit amount was selected or the amount is invalid.
+                            </p>
+                            <Link href="/deposit" passHref>
+                                <Button className="mt-6 w-full">
+                                    <ArrowLeft className="mr-2 h-4 w-4" />
+                                    Go Back
+                                </Button>
+                            </Link>
+                        </CardContent>
+                    </Card>
+                </motion.div>
+            </div>
+        </AppLayout>
+    );
+}
+
+
+function ScanPageContent() {
+    const searchParams = useSearchParams();
+    const { user, loading } = useAuth();
+    
+    // Prevent rendering until auth state is known and searchParams are available
+    if (loading) {
+        return (
+            <div className="flex h-screen w-full items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+        );
+    }
+    
+    const amountStr = searchParams.get('amount');
+    const amount = Number(amountStr);
+
+    if (!amountStr || isNaN(amount) || amount <= 0) {
+        return <InvalidAmountError />;
+    }
+
+    return <DepositForm amount={amount} />;
+}
+
 export default function ScanPage() {
     return (
-        <Suspense fallback={<div className="flex h-screen w-full items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>}>
+        <Suspense fallback={
+            <div className="flex h-screen w-full items-center justify-center">
+                <Loader2 className="h-8 w-8 animate-spin" />
+            </div>
+        }>
             <ScanPageContent />
         </Suspense>
     )

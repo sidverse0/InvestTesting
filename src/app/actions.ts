@@ -157,25 +157,21 @@ export async function updateTransactionStatus(user: User | null, transactionId: 
             // Update transaction status
             firestoreTransaction.update(transactionRef, { status: newStatus });
 
-            if (newStatus === 'success') {
-                if (txData.type === 'deposit') {
-                    const userDoc = await firestoreTransaction.get(userRef);
-                    if (!userDoc.exists()) throw new Error("User not found!");
-                    const currentBalance = userDoc.data().balance;
-                    const newBalance = currentBalance + txData.amount;
-                    firestoreTransaction.update(userRef, { balance: newBalance });
-                }
-                // For 'withdraw', balance is already debited. No change on success.
-
-            } else if (newStatus === 'failed') {
-                 // If a withdrawal fails, refund the amount.
-                if (txData.type === 'withdraw') {
-                    const userDoc = await firestoreTransaction.get(userRef);
-                    if (!userDoc.exists()) throw new Error("User not found!");
-                    const currentBalance = userDoc.data().balance;
-                    firestoreTransaction.update(userRef, { balance: currentBalance + txData.amount });
-                }
-                // For deposit, no balance change on failure.
+            // Only add to balance on successful DEPOSIT.
+            if (newStatus === 'success' && txData.type === 'deposit') {
+                const userDoc = await firestoreTransaction.get(userRef);
+                if (!userDoc.exists()) throw new Error("User not found!");
+                const currentBalance = userDoc.data().balance;
+                const newBalance = currentBalance + txData.amount;
+                firestoreTransaction.update(userRef, { balance: newBalance });
+            }
+            
+            // If a WITHDRAWAL fails, refund the amount.
+            if (newStatus === 'failed' && txData.type === 'withdraw') {
+                const userDoc = await firestoreTransaction.get(userRef);
+                if (!userDoc.exists()) throw new Error("User not found!");
+                const currentBalance = userDoc.data().balance;
+                firestoreTransaction.update(userRef, { balance: currentBalance + txData.amount });
             }
         });
 
