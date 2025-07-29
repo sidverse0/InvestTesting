@@ -1,12 +1,8 @@
-
 "use client"
 import AppLayout from "@/components/AppLayout";
 import BalanceCard from "@/components/dashboard/BalanceCard";
 import InvestmentPlanCard from "@/components/dashboard/InvestmentPlanCard";
 import { DUMMY_PLANS } from "@/lib/constants";
-import InvestmentAdvisor from "@/components/ai/InvestmentAdvisor";
-import { Button } from "@/components/ui/button";
-import { Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 
 export default function DashboardPage() {
@@ -45,14 +41,6 @@ export default function DashboardPage() {
               Dashboard
             </h1>
             <p className="text-muted-foreground">Welcome back! Here's your financial overview.</p>
-          </motion.div>
-          <motion.div variants={itemVariants} className="flex items-center space-x-2">
-            <InvestmentAdvisor>
-                <Button>
-                  <Sparkles className="mr-2 h-4 w-4" />
-                  AI Advisor
-                </Button>
-            </InvestmentAdvisor>
           </motion.div>
         </motion.div>
 
