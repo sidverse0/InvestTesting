@@ -1,11 +1,11 @@
 
 "use client"
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { type Transaction } from "@/lib/types";
+import { type Transaction, type User as AppUser } from "@/lib/types";
 import { format } from "date-fns";
 import {
   ArrowDownToLine,
@@ -25,6 +25,8 @@ import { updateTransactionStatus } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "../ui/separator";
 import { useAuth } from "@/hooks/use-auth";
+import { doc, getDoc } from "firebase/firestore";
+import { db } from "@/lib/firebase";
 
 type TransactionHistoryProps = {
   transactions: Transaction[];
@@ -91,6 +93,31 @@ function ActionButtons({ txId }: { txId: string }) {
     )
 }
 
+function AdminTransactionDetails({ tx }: { tx: Transaction }) {
+    const [userName, setUserName] = useState<string>('Loading...');
+
+    useEffect(() => {
+        const fetchUserName = async () => {
+            const userDocRef = doc(db, 'users', tx.uid);
+            const userDoc = await getDoc(userDocRef);
+            if (userDoc.exists()) {
+                setUserName(userDoc.data().name || 'N/A');
+            } else {
+                setUserName('User not found');
+            }
+        };
+        fetchUserName();
+    }, [tx.uid]);
+
+    return (
+        <>
+            <p className="font-medium capitalize">{tx.details}</p>
+            <p className="text-sm text-muted-foreground">{`User: ${userName}`}</p>
+            {tx.utr && <p className="text-sm text-muted-foreground">{`UTR: ${tx.utr}`}</p>}
+        </>
+    );
+}
+
 export default function TransactionHistory({ transactions, showFilters = false, isAdminView = false }: TransactionHistoryProps) {
     const [filter, setFilter] = useState("all");
 
@@ -135,7 +162,7 @@ export default function TransactionHistory({ transactions, showFilters = false, 
                       {transactionIcons[tx.type]}
                     </div>
                     <div>
-                      <p className="font-medium capitalize">{tx.details}</p>
+                      {isAdminView ? <AdminTransactionDetails tx={tx} /> : <p className="font-medium capitalize">{tx.details}</p>}
                       <p className="text-sm text-muted-foreground">{format(tx.date.toDate(), "PPp")}</p>
                     </div>
                   </div>
@@ -150,8 +177,8 @@ export default function TransactionHistory({ transactions, showFilters = false, 
                   </>
                 )}
                  <div className="flex justify-end">
-                    <Badge variant={statusInfo[tx.status].variant as any} className={`${statusInfo[tx.status].className} hover:${statusInfo[tx.status].className} gap-1`}>
-                      {statusInfo[tx.status].icon}
+                    <Badge variant={statusInfo[tx.status]?.variant as any} className={`${statusInfo[tx.status]?.className} hover:${statusInfo[tx.status]?.className} gap-1`}>
+                      {statusInfo[tx.status]?.icon}
                       <span className="capitalize">{tx.status}</span>
                     </Badge>
                  </div>
@@ -168,7 +195,6 @@ export default function TransactionHistory({ transactions, showFilters = false, 
                     <TableRow>
                     <TableHead className="w-[80px]">Type</TableHead>
                     <TableHead>Details</TableHead>
-                    {isAdminView && <TableHead>User ID</TableHead>}
                     <TableHead className="text-right">Amount</TableHead>
                     <TableHead className="text-center">Status</TableHead>
                     <TableHead className="text-right">Date</TableHead>
@@ -178,7 +204,7 @@ export default function TransactionHistory({ transactions, showFilters = false, 
                 <TableBody>
                     {filteredTransactions.length === 0 && (
                         <TableRow>
-                            <TableCell colSpan={isAdminView ? 7 : 5} className="text-center h-24">No transactions found.</TableCell>
+                            <TableCell colSpan={isAdminView ? 6 : 5} className="text-center h-24">No transactions found.</TableCell>
                         </TableRow>
                     )}
                     {filteredTransactions.map((tx) => (
@@ -189,16 +215,20 @@ export default function TransactionHistory({ transactions, showFilters = false, 
                         </div>
                         </TableCell>
                         <TableCell>
-                        <p className="font-medium capitalize">{tx.details}</p>
-                        <p className="text-sm text-muted-foreground">{tx.utr ? `UTR: ${tx.utr}` : tx.planName || ''}</p>
+                          {isAdminView ? <AdminTransactionDetails tx={tx} /> :
+                            <>
+                                <p className="font-medium capitalize">{tx.details}</p>
+                                {tx.utr && <p className="text-sm text-muted-foreground">{`UTR: ${tx.utr}`}</p>}
+                                {tx.planName && <p className="text-sm text-muted-foreground">{`Plan: ${tx.planName}`}</p>}
+                            </>
+                          }
                         </TableCell>
-                        {isAdminView && <TableCell><p className="text-xs">{tx.uid}</p></TableCell>}
                         <TableCell className={`text-right font-semibold ${tx.type === 'withdraw' || tx.type === 'investment' ? 'text-red-600' : 'text-green-600'}`}>
                             {tx.type === 'withdraw' || tx.type === 'investment' ? '-' : '+'}₹{tx.amount.toLocaleString("en-IN", {maximumFractionDigits: 2})}
                         </TableCell>
                         <TableCell className="text-center">
-                        <Badge variant={statusInfo[tx.status].variant as any} className={`${statusInfo[tx.status].className} hover:${statusInfo[tx.status].className} gap-1`}>
-                            {statusInfo[tx.status].icon}
+                        <Badge variant={statusInfo[tx.status]?.variant as any} className={`${statusInfo[tx.status]?.className} hover:${statusInfo[tx.status]?.className} gap-1`}>
+                            {statusInfo[tx.status]?.icon}
                             <span className="capitalize">{tx.status}</span>
                         </Badge>
                         </TableCell>

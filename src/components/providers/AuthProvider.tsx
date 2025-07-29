@@ -17,7 +17,7 @@ export interface AuthContextType {
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-async function processDailyLogin(user: User, appUser: AppUser): Promise<AppUser> {
+async function processDailyTasks(user: User, appUser: AppUser): Promise<AppUser> {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
@@ -30,7 +30,8 @@ async function processDailyLogin(user: User, appUser: AppUser): Promise<AppUser>
     const batch = writeBatch(db);
     const userRef = doc(db, 'users', user.uid);
 
-    let balanceUpdated = false;
+    let needsBatchCommit = false;
+
     // --- Daily Login Bonus ---
     if (!lastBonusDate || lastBonusDate.getTime() < today.getTime()) {
         const newBalance = (appUser.balance || 0) + 50;
@@ -53,10 +54,10 @@ async function processDailyLogin(user: User, appUser: AppUser): Promise<AppUser>
         });
         
         updatedAppUser = { ...updatedAppUser, balance: newBalance, loginStreak, lastLoginBonus: Timestamp.now() };
-        balanceUpdated = true;
+        needsBatchCommit = true;
     }
 
-    // --- Daily Investment Returns ---
+    // --- Daily Investment Returns & Completion ---
     const investmentsQuery = query(
         collection(db, 'transactions'),
         where('uid', '==', user.uid),
@@ -68,18 +69,28 @@ async function processDailyLogin(user: User, appUser: AppUser): Promise<AppUser>
     let totalDailyReturn = 0;
 
     for (const investmentDoc of querySnapshot.docs) {
-        const investment = investmentDoc.data() as Transaction;
+        const investment = { id: investmentDoc.id, ...investmentDoc.data() } as Transaction;
         const plan = DUMMY_PLANS.find(p => p.id === investment.planId);
         if (!plan) continue;
 
         const investmentDate = investment.date.toDate();
         const now = new Date();
-        const daysPassed = Math.floor((now.getTime() - investmentDate.getTime()) / (1000 * 3600 * 24));
+        
+        // Mark as completed if duration is over
+        const endDate = new Date(investmentDate.getTime() + plan.duration * 24 * 60 * 60 * 1000);
+        if (now >= endDate && investment.status !== 'completed') {
+             batch.update(investmentDoc.ref, { status: 'completed' });
+             needsBatchCommit = true;
+             continue; // No more returns for this one
+        }
 
-        const lastReturnDate = investment.lastReturnDate?.toDate() ?? investmentDate;
-        lastReturnDate.setHours(0, 0, 0, 0);
-
-        if (now.getTime() > lastReturnDate.getTime() && daysPassed < plan.duration) {
+        // Process daily returns for active, non-completed investments
+        const lastReturnDate = investment.lastReturnDate?.toDate();
+        if(lastReturnDate) {
+            lastReturnDate.setHours(0,0,0,0);
+        }
+        
+        if (!lastReturnDate || lastReturnDate.getTime() < today.getTime()) {
             const dailyReturn = (plan.returns - plan.principal) / plan.duration;
             totalDailyReturn += dailyReturn;
             batch.update(investmentDoc.ref, { lastReturnDate: Timestamp.now() });
@@ -94,26 +105,26 @@ async function processDailyLogin(user: User, appUser: AppUser): Promise<AppUser>
                 date: Timestamp.now(),
                 details: `Daily return from ${plan.name}`
             });
-        }
-        
-        // Mark as completed
-        if (daysPassed >= plan.duration && investment.status !== 'completed') {
-             batch.update(investmentDoc.ref, { status: 'completed' });
+            needsBatchCommit = true;
         }
     }
 
     if (totalDailyReturn > 0) {
-        const newBalance = updatedAppUser.balance + totalDailyReturn;
+        // Update balance in one go for all daily returns
+        const currentBalance = (await getDoc(userRef)).data()?.balance || updatedAppUser.balance;
+        const newBalance = currentBalance + totalDailyReturn;
         batch.update(userRef, { balance: newBalance });
         updatedAppUser = { ...updatedAppUser, balance: newBalance };
-        balanceUpdated = true;
+        needsBatchCommit = true;
     }
 
-    if (balanceUpdated || totalDailyReturn > 0) {
+    if (needsBatchCommit) {
         await batch.commit();
     }
 
-    return updatedAppUser;
+    // Refetch user data to get the most up-to-date state after batch commit
+    const finalUserSnap = await getDoc(userRef);
+    return finalUserSnap.data() as AppUser;
 }
 
 
@@ -132,8 +143,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         
         if (userSnap.exists()) {
           const fetchedAppUser = userSnap.data() as AppUser;
-          const updatedAppUser = await processDailyLogin(user, fetchedAppUser);
+          // IMPORTANT: Process logins and returns, then set the state
+          const updatedAppUser = await processDailyTasks(user, fetchedAppUser);
           setAppUser(updatedAppUser);
+
         } else {
             const newUser: AppUser = {
                 uid: user.uid,
@@ -144,8 +157,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
                 lastLoginBonus: Timestamp.now(),
             };
             await setDoc(userRef, newUser);
-            setAppUser(newUser);
-
+            
             // Add bonus transaction for new users
             await addDoc(collection(db, 'transactions'), {
               uid: user.uid,
@@ -155,6 +167,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               date: Timestamp.now(),
               details: 'Sign-up bonus'
             });
+            setAppUser(newUser); // Set app user after creation and bonus
         }
       } else {
         setUser(null);
