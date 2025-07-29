@@ -27,6 +27,7 @@ const regularNavItems = [
 
 const adminNavItem = { href: "/admin", icon: ShieldCheck, label: "Admin" };
 
+// Updated admin nav items as per user request
 const adminMobileNavItems = [
   { href: "/dashboard", icon: Home, label: "Home" },
   { href: "/transactions", icon: History, label: "Transactions" },
@@ -94,7 +95,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         
         {/* Mobile Bottom Navigation */}
         <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-card border-t p-2 z-10">
-            <div className={`grid gap-1 grid-cols-${mobileNavItems.length}`}>
+            <div className={`grid grid-flow-col auto-cols-fr gap-1`}>
                 {mobileNavItems.map(item => {
                      const isActive = pathname.startsWith(item.href);
                      return (
