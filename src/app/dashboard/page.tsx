@@ -1,3 +1,4 @@
+
 import AppLayout from "@/components/AppLayout";
 import BalanceCard from "@/components/dashboard/BalanceCard";
 import InvestmentPlanCard from "@/components/dashboard/InvestmentPlanCard";

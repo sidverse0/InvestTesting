@@ -3,32 +3,34 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
-  
-    // Users can only read and update their own user document.
+
+    // Helper function to check if user is admin
+    function isAdmin(request) {
+      return request.auth.token.email == get(/databases/$(database)/documents/config/admin).data.email;
+    }
+    
+    // Users can read/write their own user document
     match /users/{userId} {
-      allow read, update: if request.auth != null && request.auth.uid == userId;
-      // Allow user creation for anyone who is authenticated (during signup)
+      allow read, update, delete: if request.auth != null && request.auth.uid == userId;
       allow create: if request.auth != null;
     }
 
     // Transactions
     match /transactions/{transactionId} {
-      // Allow users to create their own transactions.
-      allow create: if request.auth != null && request.resource.data.uid == request.auth.uid;
-      
-      // Allow users to read their own transactions.
-      // The admin's email is checked in the backend server action, 
-      // but for broad reads like the admin panel, we can allow any authenticated
-      // user to read for simplicity, since the queries are filtered by UID on the client
-      // or are done in a secure server action for the admin.
-      // A more complex rule could check an admin role in a user document.
-      allow read: if request.auth != null;
-
-      // Only allow updates from a secure backend environment (like our server action)
-      // by checking for admin credentials there. The rule here ensures only authenticated
-      // users can trigger the functions that might perform updates.
-      // The actual admin check is performed in the updateTransactionStatus server action.
-      allow update: if request.auth != null;
+      // Allow create for any authenticated user
+      allow create: if request.auth != null;
+      // Allow read only for the user who owns it OR an admin
+      allow read: if request.auth != null && (request.auth.uid == resource.data.uid || isAdmin(request));
+      // Allow update only for admin
+      allow update: if request.auth != null && isAdmin(request);
+      // No one can delete transactions
+      allow delete: if false;
+    }
+    
+    // Admin config document
+    match /config/admin {
+        allow read: if true; // Publicly readable for the email check
+        allow write: if false; // Should only be set from the Firebase console
     }
   }
 }

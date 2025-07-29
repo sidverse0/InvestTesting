@@ -248,5 +248,3 @@ export async function investInPlan(planId: string, principal: number, planName: 
         return { success: false, error: typeof error === 'string' ? error : "Failed to invest in plan." };
     }
 }
-
-    

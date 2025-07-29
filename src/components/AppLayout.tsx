@@ -57,7 +57,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   const nameInitial = appUser?.name?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || "U";
   
-  // A simple check for admin. In a real app, this should be a custom claim.
   const isAdmin = user?.email === process.env.NEXT_PUBLIC_ADMIN_EMAIL;
 
 
@@ -117,7 +116,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           </Sheet>
 
           <div className="w-full flex-1">
-            {/* Can add a search bar here later */}
           </div>
 
           <DropdownMenu>
