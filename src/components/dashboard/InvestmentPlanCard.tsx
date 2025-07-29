@@ -38,9 +38,6 @@ export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
             title: "Insufficient Balance",
             description: `You need at least ₹${plan.principal} to invest. Please deposit more funds.`,
             variant: "destructive",
-            action: (
-              <Button onClick={() => router.push('/deposit')}>Deposit</Button>
-            ),
         });
         return;
     }
