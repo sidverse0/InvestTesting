@@ -47,7 +47,7 @@ export default function ProfileInfo({ user }: ProfileInfoProps) {
                     <Wallet className="h-4 w-4 text-muted-foreground" />
                 </CardHeader>
                 <CardContent>
-                    <div className="text-2xl font-bold text-primary font-headline">₹{user.balance.toLocaleString('en-IN')}</div>
+                    <div className="text-2xl font-bold text-primary font-headline">₹{user.balance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</div>
                     <p className="text-xs text-muted-foreground">Available funds</p>
                 </CardContent>
             </Card>

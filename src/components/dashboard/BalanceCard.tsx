@@ -17,7 +17,7 @@ export default function BalanceCard() {
             </CardHeader>
             <CardContent>
                 <div className="text-4xl font-bold font-headline text-primary">
-                    ₹{balance.toLocaleString('en-IN')}
+                    ₹{balance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </div>
                 <p className="text-xs text-muted-foreground">
                     Available to invest or withdraw.
