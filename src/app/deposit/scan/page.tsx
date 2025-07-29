@@ -7,9 +7,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
-import { useTransition, useState, useEffect, Suspense } from "react";
+import { useTransition, useState, Suspense } from "react";
 import { submitDeposit } from "../../actions";
-import { Loader2, QrCode, ClipboardCheck, ArrowLeft } from "lucide-react";
+import { Loader2, QrCode, ClipboardCheck, ArrowLeft, AlertTriangle } from "lucide-react";
 import { motion } from "framer-motion";
 import { useSearchParams, useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
@@ -24,19 +24,13 @@ function ScanPageContent() {
     const amountStr = searchParams.get('amount');
     const amount = amountStr ? Number(amountStr) : null;
     const [utr, setUtr] = useState("");
-
-    // If amount is not a valid number, redirect immediately.
-    // This check runs only on the client-side after hydration.
-    useEffect(() => {
-        if (amount === null || isNaN(amount)) {
-            router.replace('/deposit');
-        }
-    }, [amount, router]);
-
+    
+    // This state determines if the amount is valid. We check it once.
+    const isAmountValid = amount !== null && !isNaN(amount);
 
     const handleDeposit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!amount) {
+        if (!isAmountValid || !amount) {
             toast({
                 title: "Invalid Amount",
                 description: "The deposit amount is missing. Please go back and select an amount.",
@@ -72,11 +66,27 @@ function ScanPageContent() {
         visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
     };
 
-    if (amount === null || isNaN(amount)) {
+    if (!isAmountValid) {
         return (
-            <div className="flex h-full items-center justify-center">
-                <Loader2 className="h-8 w-8 animate-spin" />
-            </div>
+             <AppLayout>
+                <div className="flex-1 flex items-center justify-center p-4">
+                     <motion.div variants={containerVariants} initial="hidden" animate="visible" className="w-full max-w-md mx-auto">
+                        <Card className="text-center">
+                            <CardContent className="p-8">
+                                <AlertTriangle className="h-16 w-16 text-destructive mx-auto mb-4" />
+                                <h1 className="text-2xl font-bold font-headline">Invalid Amount</h1>
+                                <p className="text-muted-foreground mt-2">
+                                    No deposit amount was selected. Please go back and choose an amount.
+                                </p>
+                                <Button onClick={() => router.push('/deposit')} className="mt-6 w-full">
+                                    <ArrowLeft className="mr-2 h-4 w-4" />
+                                    Go Back
+                                </Button>
+                            </CardContent>
+                        </Card>
+                    </motion.div>
+                </div>
+            </AppLayout>
         );
     }
 
