@@ -32,7 +32,7 @@ function ScanPageContent() {
             // Redirect back if amount is invalid or not present
             router.push('/deposit');
         }
-    }, [searchParams]);
+    }, [searchParams, router]);
 
 
     const handleDeposit = (e: React.FormEvent) => {
