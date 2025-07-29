@@ -6,31 +6,49 @@ import { Transaction } from "@/lib/types";
 import { collection, addDoc, Timestamp, doc, updateDoc, writeBatch, runTransaction, getDoc } from "firebase/firestore";
 import { revalidatePath } from "next/cache";
 import { User } from "firebase/auth";
+import { redirect } from "next/navigation";
 
 
-export async function submitDeposit(user: User | null, formData: { amount: number; utr: string }) {
-    if (!user) {
-        return { success: false, error: "You must be logged in to deposit." };
+export async function submitDeposit(formData: FormData) {
+    const { auth } = await import("@/lib/firebase-admin");
+    const sessionCookie = require('next/headers').cookies().get("session")?.value || "";
+    let decodedClaims;
+    try {
+        decodedClaims = await auth.verifySessionCookie(sessionCookie, true);
+    } catch (error) {
+         return { success: false, error: "You must be logged in to deposit." };
+    }
+
+    const user = { uid: decodedClaims.uid, email: decodedClaims.email };
+
+    const rawFormData = {
+        amount: formData.get('amount'),
+        utr: formData.get('utr'),
+    };
+    
+    const amount = Number(rawFormData.amount);
+    const utr = rawFormData.utr as string;
+
+     if (!amount || amount <= 0 || !utr) {
+        // This case should ideally be handled by client-side validation
+        // but it's good to have server-side checks too.
+        return { success: false, error: "Invalid amount or UTR." };
     }
 
     try {
         await addDoc(collection(db, 'transactions'), {
             uid: user.uid,
-            amount: formData.amount,
-            utr: formData.utr,
+            amount: amount,
+            utr: utr,
             type: 'deposit',
             status: 'pending',
             date: Timestamp.now(),
             details: `Deposit via UPI`
         });
 
-        revalidatePath('/transactions');
-        revalidatePath('/admin');
-        
         const userDoc = await getDoc(doc(db, "users", user.uid));
         const username = userDoc.data()?.name || user.email;
 
-        // Note: Telegram notifications are sent from the server, so env variables are fine here.
         const botToken = process.env.TELEGRAM_BOT_TOKEN;
         const chatId = process.env.TELEGRAM_CHAT_ID;
 
@@ -38,8 +56,8 @@ export async function submitDeposit(user: User | null, formData: { amount: numbe
             const message = `
 🔔 *New Deposit Request*
 👤 *User:* ${username} (${user.email})
-💸 *Amount:* ₹${formData.amount}
-🔗 *UTR:* ${formData.utr}
+💸 *Amount:* ₹${amount}
+🔗 *UTR:* ${utr}
 ⏰ *Time:* ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
             `;
             const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
@@ -53,13 +71,16 @@ export async function submitDeposit(user: User | null, formData: { amount: numbe
                 }),
             }).catch(error => console.error("Error sending Telegram notification:", error));
         }
-
-
-        return { success: true };
     } catch (error) {
         console.error("Error submitting deposit:", error);
+         // In a real app, you might redirect to an error page
         return { success: false, error: "Failed to submit deposit request." };
     }
+    
+    // Redirect to transactions page on success
+    revalidatePath('/transactions');
+    revalidatePath('/admin');
+    redirect('/transactions');
 }
 
 export async function submitWithdrawal(user: User | null, formData: { name: string; bankDetails: string; amount: number; }) {
@@ -233,3 +254,5 @@ export async function investInPlan(user: User | null, planId: string, principal:
         return { success: false, error: typeof error === 'string' ? error : "Failed to invest in plan." };
     }
 }
+
+    
