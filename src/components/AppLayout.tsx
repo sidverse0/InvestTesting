@@ -18,7 +18,7 @@ import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 const regularNavItems = [
-  { href: "/dashboard", icon: Home, label: "Dashboard" },
+  { href: "/dashboard", icon: Home, label: "Home" },
   { href: "/deposit", icon: ArrowDownToLine, label: "Deposit" },
   { href: "/withdraw", icon: ArrowUpFromLine, label: "Withdraw" },
   { href: "/profile", icon: UserIcon, label: "Profile" },
@@ -42,7 +42,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   const isAdmin = user?.email === process.env.NEXT_PUBLIC_ADMIN_EMAIL;
 
   const desktopNavItems = [
-    { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+    { href: "/dashboard", icon: LayoutDashboard, label: "Home" },
     { href: "/deposit", icon: ArrowDownToLine, label: "Deposit" },
     { href: "/withdraw", icon: ArrowUpFromLine, label: "Withdraw" },
     { href: "/transactions", icon: History, label: "Transactions" },
