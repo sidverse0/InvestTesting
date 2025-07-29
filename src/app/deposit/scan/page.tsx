@@ -55,11 +55,7 @@ function ScanPageContent() {
         startTransition(async () => {
             const result = await submitDeposit({ amount, utr });
             if (result.success) {
-                toast({
-                    title: "Deposit Request Submitted",
-                    description: "Your deposit is pending approval from the admin.",
-                });
-                router.push('/dashboard');
+                router.push('/deposit/success');
             } else {
                 toast({
                     title: "Deposit Failed",
