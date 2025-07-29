@@ -43,7 +43,7 @@ export async function submitDeposit(formData: { amount: number; utr: string }) {
 
         const message = `
 🔔 *New Deposit Request*
-👤 *User:* ${username}
+👤 *User:* ${username} (${user.email})
 💸 *Amount:* ₹${formData.amount}
 🔗 *UTR:* ${formData.utr}
 ⏰ *Time:* ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
@@ -99,10 +99,12 @@ export async function submitWithdrawal(formData: { name: string; bankDetails: st
         revalidatePath('/admin');
         revalidatePath('/dashboard'); // for balance update
 
-        const username = auth.currentUser?.displayName || auth.currentUser?.email;
+        const userDoc = await getDoc(doc(db, "users", user.uid));
+        const username = userDoc.data()?.name || user.email;
+
         const message = `
 🔔 *New Withdrawal Request*
-👤 *User:* ${username}
+👤 *User:* ${username} (${user.email})
 💸 *Amount:* ₹${formData.amount}
 🏦 *Details:* ${formData.bankDetails}
 ⏰ *Time:* ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
@@ -143,8 +145,9 @@ async function sendTelegramNotification(message: string) {
 
 export async function updateTransactionStatus(transactionId: string, newStatus: 'success' | 'failed') {
     const user = auth.currentUser;
-    if (!user) { // In a real app you'd check for admin role here
-        return { success: false, error: "Unauthorized" };
+    // Explicitly check if the current user is the admin
+    if (!user || user.email !== process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
+        return { success: false, error: "Unauthorized: You are not an admin." };
     }
 
     try {
@@ -192,9 +195,9 @@ export async function updateTransactionStatus(transactionId: string, newStatus: 
         revalidatePath('/profile');
         
         return { success: true };
-    } catch (error) {
+    } catch (error: any) {
         console.error("Error updating transaction:", error);
-        return { success: false, error: "Failed to update transaction." };
+        return { success: false, error: error.message || "Failed to update transaction." };
     }
 }
 
@@ -245,3 +248,5 @@ export async function investInPlan(planId: string, principal: number, planName: 
         return { success: false, error: typeof error === 'string' ? error : "Failed to invest in plan." };
     }
 }
+
+    
