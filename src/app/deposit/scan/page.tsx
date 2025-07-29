@@ -11,34 +11,17 @@ import { useTransition, useState, Suspense } from "react";
 import { submitDeposit } from "../../actions";
 import { Loader2, QrCode, ClipboardCheck, ArrowLeft, AlertTriangle } from "lucide-react";
 import { motion } from "framer-motion";
-import { useSearchParams, useRouter } from "next/navigation";
+import { useSearchParams, useRouter, ReadonlyURLSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
+import type { User } from 'firebase/auth';
 
-function ScanPageContent() {
+function DepositForm({ amount, user, router }: { amount: number, user: User | null, router: ReturnType<typeof useRouter>}) {
     const { toast } = useToast();
-    const router = useRouter();
     const [isPending, startTransition] = useTransition();
-    const { user } = useAuth();
-    
-    const searchParams = useSearchParams();
-    const amountStr = searchParams.get('amount');
-    const amount = amountStr ? Number(amountStr) : null;
-    
     const [utr, setUtr] = useState("");
-    
-    // Check if the amount is valid.
-    const isAmountValid = amount !== null && !isNaN(amount) && amount > 0;
 
     const handleDeposit = (e: React.FormEvent) => {
         e.preventDefault();
-        if (!isAmountValid || !amount) {
-             toast({
-                title: "Invalid Amount",
-                description: "The deposit amount is missing. Please go back and select an amount.",
-                variant: "destructive",
-            });
-            return;
-        }
         if (!utr) {
             toast({
                 title: "UTR number is missing",
@@ -61,39 +44,12 @@ function ScanPageContent() {
             }
         });
     };
-    
+
     const containerVariants = {
         hidden: { opacity: 0, y: 20 },
         visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
     };
 
-    // If the amount from the URL is not valid, show an error page.
-    // This prevents the infinite loop.
-    if (!isAmountValid) {
-        return (
-             <AppLayout>
-                <div className="flex-1 flex items-center justify-center p-4">
-                     <motion.div variants={containerVariants} initial="hidden" animate="visible" className="w-full max-w-md mx-auto">
-                        <Card className="text-center">
-                            <CardContent className="p-8">
-                                <AlertTriangle className="h-16 w-16 text-destructive mx-auto mb-4" />
-                                <h1 className="text-2xl font-bold font-headline">Invalid Amount</h1>
-                                <p className="text-muted-foreground mt-2">
-                                    No deposit amount was selected. Please go back and choose an amount.
-                                </p>
-                                <Button onClick={() => router.push('/deposit')} className="mt-6 w-full">
-                                    <ArrowLeft className="mr-2 h-4 w-4" />
-                                    Go Back
-                                </Button>
-                            </CardContent>
-                        </Card>
-                    </motion.div>
-                </div>
-            </AppLayout>
-        );
-    }
-    
-    // If the amount is valid, show the deposit form.
     return (
         <AppLayout>
             <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
@@ -160,6 +116,50 @@ function ScanPageContent() {
             </div>
         </AppLayout>
     );
+}
+
+function InvalidAmountError({ router }: { router: ReturnType<typeof useRouter> }) {
+    const containerVariants = {
+        hidden: { opacity: 0, y: 20 },
+        visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
+    };
+    return (
+        <AppLayout>
+            <div className="flex-1 flex items-center justify-center p-4">
+                 <motion.div variants={containerVariants} initial="hidden" animate="visible" className="w-full max-w-md mx-auto">
+                    <Card className="text-center">
+                        <CardContent className="p-8">
+                            <AlertTriangle className="h-16 w-16 text-destructive mx-auto mb-4" />
+                            <h1 className="text-2xl font-bold font-headline">Invalid Amount</h1>
+                            <p className="text-muted-foreground mt-2">
+                                No deposit amount was selected. Please go back and choose an amount.
+                            </p>
+                            <Button onClick={() => router.push('/deposit')} className="mt-6 w-full">
+                                <ArrowLeft className="mr-2 h-4 w-4" />
+                                Go Back
+                            </Button>
+                        </CardContent>
+                    </Card>
+                </motion.div>
+            </div>
+        </AppLayout>
+    );
+}
+
+function ScanPageContent() {
+    const searchParams = useSearchParams();
+    const router = useRouter();
+    const { user } = useAuth();
+    
+    const amountStr = searchParams.get('amount');
+    const amount = amountStr ? Number(amountStr) : null;
+    const isAmountValid = amount !== null && !isNaN(amount) && amount > 0;
+
+    if (!isAmountValid || amount === null) {
+        return <InvalidAmountError router={router} />;
+    }
+
+    return <DepositForm amount={amount} user={user} router={router} />;
 }
 
 export default function ScanPage() {
