@@ -138,7 +138,8 @@ export async function updateTransactionStatus(user: User | null, transactionId: 
                 firestoreTransaction.update(userRef, { balance: newBalance });
             }
             
-            // If a WITHDRAWAL fails, refund the amount.
+            // If a WITHDRAWAL fails, refund the amount back to the user's balance.
+            // The amount was already deducted when they made the request.
             if (newStatus === 'failed' && txData.type === 'withdraw') {
                 const userDoc = await firestoreTransaction.get(userRef);
                 if (!userDoc.exists()) throw new Error("User not found!");

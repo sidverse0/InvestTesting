@@ -163,7 +163,7 @@ export default function TransactionHistory({ transactions, showFilters = false, 
           ) : (
             filteredTransactions.map((tx) => (
               <div key={tx.id} className="p-4 rounded-lg border bg-muted/20 space-y-3">
-                <div className="flex items-center justify-between">
+                <div className="flex items-start justify-between">
                   <div className="flex items-center gap-3">
                     <div className="flex justify-center items-center h-10 w-10 rounded-full bg-muted">
                       {transactionIcons[tx.type]}
@@ -177,17 +177,14 @@ export default function TransactionHistory({ transactions, showFilters = false, 
                     {tx.type === 'withdraw' || tx.type === 'investment' ? '-' : '+'}₹{tx.amount.toLocaleString("en-IN", {maximumFractionDigits: 2})}
                    </p>
                 </div>
-                {isAdminView && tx.status === 'pending' && (
-                  <>
-                    <Separator />
-                    <ActionButtons txId={tx.id} />
-                  </>
-                )}
-                 <div className="flex justify-end">
+                 <div className="flex justify-between items-center">
                     <Badge variant={statusInfo[tx.status]?.variant as any} className={`${statusInfo[tx.status]?.className} hover:${statusInfo[tx.status]?.className} gap-1`}>
                       {statusInfo[tx.status]?.icon}
                       <span className="capitalize">{tx.status}</span>
                     </Badge>
+                    {isAdminView && tx.status === 'pending' && (
+                        <ActionButtons txId={tx.id} />
+                    )}
                  </div>
               </div>
             ))
