@@ -1,9 +1,13 @@
+
+"use client";
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useAuth } from "@/hooks/use-auth";
 import { Wallet } from "lucide-react";
-import { DUMMY_USER } from "@/lib/constants";
 
 export default function BalanceCard() {
-    const balance = DUMMY_USER.balance;
+    const { appUser } = useAuth();
+    const balance = appUser?.balance ?? 0;
 
     return (
         <Card className="col-span-4 shadow-lg">

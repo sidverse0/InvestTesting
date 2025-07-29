@@ -1,6 +1,11 @@
+
 "use server";
 
 import { getInvestmentPlanRecommendation, type InvestmentPlanRecommendationInput } from "@/ai/flows/investment-plan-recommendation";
+import { auth, db } from "@/lib/firebase";
+import { Transaction } from "@/lib/types";
+import { collection, addDoc, Timestamp, doc, updateDoc, writeBatch, runTransaction } from "firebase/firestore";
+import { revalidatePath } from "next/cache";
 
 export async function getRecommendationAction(input: InvestmentPlanRecommendationInput) {
   try {
@@ -10,4 +15,210 @@ export async function getRecommendationAction(input: InvestmentPlanRecommendatio
     console.error(error);
     return { success: false, error: "Failed to get recommendation." };
   }
+}
+
+
+export async function submitDeposit(formData: { amount: number; utr: string }) {
+    const user = auth.currentUser;
+    if (!user) {
+        return { success: false, error: "You must be logged in to deposit." };
+    }
+
+    try {
+        await addDoc(collection(db, 'transactions'), {
+            uid: user.uid,
+            amount: formData.amount,
+            utr: formData.utr,
+            type: 'deposit',
+            status: 'pending',
+            date: Timestamp.now(),
+            details: `Deposit via UPI - UTR: ${formData.utr}`
+        });
+
+        revalidatePath('/transactions');
+        revalidatePath('/admin');
+        // Placeholder for Telegram notification
+        await sendTelegramNotification(`New deposit request from ${user.email} for ₹${formData.amount}. UTR: ${formData.utr}`);
+
+        return { success: true };
+    } catch (error) {
+        console.error("Error submitting deposit:", error);
+        return { success: false, error: "Failed to submit deposit request." };
+    }
+}
+
+export async function submitWithdrawal(formData: { name: string; bankDetails: string; amount: number; }) {
+    const user = auth.currentUser;
+    if (!user) {
+        return { success: false, error: "You must be logged in to withdraw." };
+    }
+    
+    try {
+       await runTransaction(db, async (transaction) => {
+            const userRef = doc(db, "users", user.uid);
+            const userDoc = await transaction.get(userRef);
+
+            if (!userDoc.exists()) {
+                throw "User not found!";
+            }
+
+            const currentBalance = userDoc.data().balance;
+            if (currentBalance < formData.amount) {
+                throw "Insufficient balance.";
+            }
+
+            // Deduct amount from balance immediately
+            transaction.update(userRef, { balance: currentBalance - formData.amount });
+
+            // Create pending withdrawal transaction
+            const transactionRef = doc(collection(db, "transactions"));
+            transaction.set(transactionRef, {
+                uid: user.uid,
+                amount: formData.amount,
+                type: 'withdraw',
+                status: 'pending',
+                date: Timestamp.now(),
+                accountHolderName: formData.name,
+                bankName: formData.bankDetails.includes('@') ? undefined : formData.bankDetails,
+                upiId: formData.bankDetails.includes('@') ? formData.bankDetails : undefined,
+                details: `Withdrawal to: ${formData.bankDetails}`
+            });
+       });
+
+        revalidatePath('/transactions');
+        revalidatePath('/admin');
+        revalidatePath('/dashboard'); // for balance update
+        // Placeholder for Telegram notification
+        await sendTelegramNotification(`New withdrawal request from ${user.email} for ₹${formData.amount}.`);
+
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error submitting withdrawal:", error);
+        return { success: false, error: typeof error === 'string' ? error : "Failed to submit withdrawal request." };
+    }
+}
+
+async function sendTelegramNotification(message: string) {
+    // In a real app, you would use a library like 'node-telegram-bot-api'
+    // or call a webhook for your Telegram bot.
+    // This is a placeholder.
+    console.log("TELEGRAM_NOTIFICATION:", message);
+    // const botToken = process.env.TELEGRAM_BOT_TOKEN;
+    // const chatId = process.env.TELEGRAM_CHAT_ID;
+    // const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
+    // try {
+    //     await fetch(url, {
+    //         method: 'POST',
+    //         headers: { 'Content-Type': 'application/json' },
+    //         body: JSON.stringify({ chat_id: chatId, text: message }),
+    //     });
+    // } catch (error) {
+    //     console.error("Failed to send Telegram notification:", error);
+    // }
+    return Promise.resolve();
+}
+
+export async function updateTransactionStatus(transactionId: string, newStatus: 'success' | 'failed') {
+    const user = auth.currentUser;
+    if (!user) { // In a real app you'd check for admin role here
+        return { success: false, error: "Unauthorized" };
+    }
+
+    try {
+        await runTransaction(db, async (firestoreTransaction) => {
+            const transactionRef = doc(db, 'transactions', transactionId);
+            const transactionDoc = await firestoreTransaction.get(transactionRef);
+
+            if (!transactionDoc.exists() || transactionDoc.data().status !== 'pending') {
+                throw new Error("Transaction not found or not in a pending state.");
+            }
+
+            const txData = transactionDoc.data() as Transaction;
+            const userRef = doc(db, 'users', txData.uid);
+            
+            // Update transaction status
+            firestoreTransaction.update(transactionRef, { status: newStatus });
+
+            if (newStatus === 'success') {
+                const userDoc = await firestoreTransaction.get(userRef);
+                 if (!userDoc.exists()) throw new Error("User not found!");
+                const currentBalance = userDoc.data().balance;
+                let newBalance = currentBalance;
+
+                if (txData.type === 'deposit') {
+                    newBalance += txData.amount;
+                }
+                // For 'withdraw', balance is already debited. No change on success.
+                firestoreTransaction.update(userRef, { balance: newBalance });
+
+            } else if (newStatus === 'failed') {
+                 const userDoc = await firestoreTransaction.get(userRef);
+                 if (!userDoc.exists()) throw new Error("User not found!");
+                const currentBalance = userDoc.data().balance;
+                
+                // If a withdrawal fails, refund the amount.
+                if (txData.type === 'withdraw') {
+                    firestoreTransaction.update(userRef, { balance: currentBalance + txData.amount });
+                }
+            }
+        });
+
+        revalidatePath('/admin');
+        revalidatePath('/transactions');
+        revalidatePath('/dashboard');
+        revalidatePath('/profile');
+        
+        return { success: true };
+    } catch (error) {
+        console.error("Error updating transaction:", error);
+        return { success: false, error: "Failed to update transaction." };
+    }
+}
+
+export async function investInPlan(planId: string, principal: number, planName: string) {
+    const user = auth.currentUser;
+    if (!user) {
+        return { success: false, error: "You must be logged in to invest." };
+    }
+
+    try {
+        await runTransaction(db, async (transaction) => {
+            const userRef = doc(db, "users", user.uid);
+            const userDoc = await transaction.get(userRef);
+
+            if (!userDoc.exists()) {
+                throw "User not found!";
+            }
+
+            const currentBalance = userDoc.data().balance;
+            if (currentBalance < principal) {
+                throw "Insufficient balance.";
+            }
+
+            // Deduct principal from balance
+            transaction.update(userRef, { balance: currentBalance - principal });
+
+            // Create investment transaction
+            const transactionRef = doc(collection(db, "transactions"));
+            transaction.set(transactionRef, {
+                uid: user.uid,
+                amount: principal,
+                type: 'investment',
+                status: 'success', // Investment is instant
+                date: Timestamp.now(),
+                details: `Invested in ${planName}`,
+                planId: planId,
+                planName: planName,
+            });
+        });
+
+        revalidatePath('/dashboard');
+        revalidatePath('/transactions');
+        revalidatePath('/profile');
+        
+        return { success: true };
+    } catch (error: any) {
+        console.error("Error investing in plan:", error);
+        return { success: false, error: typeof error === 'string' ? error : "Failed to invest in plan." };
+    }
 }

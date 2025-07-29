@@ -1,21 +1,35 @@
+
+"use client";
+
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { type User } from "@/lib/types";
 import { Badge } from "@/components/ui/badge";
-import { Flame, Wallet, Zap } from "lucide-react";
+import { Flame, Wallet } from "lucide-react";
 
 type ProfileInfoProps = {
-    user: User;
+    user: User | null;
 }
 
 export default function ProfileInfo({ user }: ProfileInfoProps) {
+    if (!user) {
+        return (
+             <Card>
+                <CardHeader>
+                    <CardTitle>Loading Profile...</CardTitle>
+                </CardHeader>
+             </Card>
+        )
+    }
+    const nameInitial = user.name?.charAt(0)?.toUpperCase() || "U";
+
     return (
         <div className="grid gap-4 md:grid-cols-3">
             <Card className="md:col-span-1">
                 <CardHeader className="flex flex-row items-center gap-4">
                      <Avatar className="h-16 w-16">
                         <AvatarImage src={user.avatarUrl} alt={user.name} />
-                        <AvatarFallback>{user.name.charAt(0)}</AvatarFallback>
+                        <AvatarFallback>{nameInitial}</AvatarFallback>
                     </Avatar>
                     <div>
                         <CardTitle className="font-headline">{user.name}</CardTitle>

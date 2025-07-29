@@ -1,3 +1,6 @@
+
+import { Timestamp } from "firebase/firestore";
+
 export interface InvestmentPlan {
   id: string;
   name: string;
@@ -16,11 +19,13 @@ export interface Transaction {
   type: 'deposit' | 'withdraw' | 'investment' | 'return' | 'bonus';
   status: 'pending' | 'success' | 'failed';
   amount: number;
-  date: Date;
+  date: Timestamp;
   details: string;
   bankName?: string;
   upiId?: string;
   accountHolderName?: string;
+  planId?: string;
+  planName?: string;
 }
 
 export interface User {

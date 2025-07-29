@@ -1,7 +1,8 @@
+
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -21,9 +22,13 @@ import {
   History,
   User,
   LogOut,
+  ShieldCheck,
 } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "./ui/avatar";
-import { DUMMY_USER } from "@/lib/constants";
+import { useAuth } from "@/hooks/use-auth";
+import { auth } from "@/lib/firebase";
+import { signOut } from "firebase/auth";
+import { useToast } from "@/hooks/use-toast";
 
 const navItems = [
   { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
@@ -31,25 +36,48 @@ const navItems = [
   { href: "/withdraw", icon: ArrowUpFromLine, label: "Withdraw" },
   { href: "/transactions", icon: History, label: "Transactions" },
   { href: "/profile", icon: User, label: "Profile" },
+  { href: "/admin", icon: ShieldCheck, label: "Admin", admin: true },
 ];
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const { appUser, user } = useAuth();
+  const router = useRouter();
+  const { toast } = useToast();
+
+  const handleLogout = async () => {
+    try {
+      await signOut(auth);
+      toast({ title: "Logged out successfully" });
+      router.push('/');
+    } catch (error) {
+      toast({ title: "Logout failed", variant: "destructive" });
+    }
+  };
+
+  const nameInitial = appUser?.name?.charAt(0)?.toUpperCase() || user?.email?.charAt(0)?.toUpperCase() || "U";
+  
+  // A simple check for admin. In a real app, this should be a custom claim.
+  const isAdmin = user?.email === process.env.NEXT_PUBLIC_ADMIN_EMAIL;
+
 
   const sidebarContent = (
     <nav className="grid items-start px-4 text-sm font-medium">
-      {navItems.map((item) => (
-        <Link
-          key={item.label}
-          href={item.href}
-          className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all hover:text-primary ${
-            pathname === item.href ? "bg-muted text-primary" : "text-muted-foreground"
-          }`}
-        >
-          <item.icon className="h-4 w-4" />
-          {item.label}
-        </Link>
-      ))}
+      {navItems.map((item) => {
+        if (item.admin && !isAdmin) return null;
+        return (
+          <Link
+            key={item.label}
+            href={item.href}
+            className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all hover:text-primary ${
+              pathname === item.href ? "bg-muted text-primary" : "text-muted-foreground"
+            }`}
+          >
+            <item.icon className="h-4 w-4" />
+            {item.label}
+          </Link>
+        )
+      })}
     </nav>
   );
 
@@ -96,8 +124,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="rounded-full">
                 <Avatar>
-                  <AvatarImage src={DUMMY_USER.avatarUrl} alt={DUMMY_USER.name} />
-                  <AvatarFallback>{DUMMY_USER.name.charAt(0)}</AvatarFallback>
+                  <AvatarImage src={appUser?.avatarUrl} alt={appUser?.name} />
+                  <AvatarFallback>{nameInitial}</AvatarFallback>
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
@@ -107,7 +135,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               <DropdownMenuItem asChild><Link href="/profile">Profile</Link></DropdownMenuItem>
               <DropdownMenuItem asChild><Link href="/deposit">Deposit</Link></DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem asChild><Link href="/">Logout <LogOut className="ml-2 h-4 w-4" /></Link></DropdownMenuItem>
+              <DropdownMenuItem onClick={handleLogout}>
+                Logout <LogOut className="ml-2 h-4 w-4" />
+              </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         </header>

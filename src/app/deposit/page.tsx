@@ -1,3 +1,4 @@
+
 "use client"
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -6,17 +7,44 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import Image from "next/image";
+import { useTransition, useState } from "react";
+import { submitDeposit } from "../actions";
+import { Loader2 } from "lucide-react";
 
 export default function DepositPage() {
     const { toast } = useToast();
+    const [isPending, startTransition] = useTransition();
+    const [amount, setAmount] = useState("");
+    const [utr, setUtr] = useState("");
 
     const handleDeposit = (e: React.FormEvent) => {
         e.preventDefault();
-        toast({
-            title: "Deposit Request Submitted",
-            description: "Your deposit is pending approval from the admin.",
+        if (!amount || !utr) {
+            toast({
+                title: "Missing fields",
+                description: "Please fill in all fields.",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        startTransition(async () => {
+            const result = await submitDeposit({ amount: Number(amount), utr });
+            if (result.success) {
+                toast({
+                    title: "Deposit Request Submitted",
+                    description: "Your deposit is pending approval from the admin.",
+                });
+                setAmount("");
+                setUtr("");
+            } else {
+                toast({
+                    title: "Deposit Failed",
+                    description: result.error,
+                    variant: "destructive",
+                });
+            }
         });
-        // Here you would call a server action to save the pending deposit to Firestore
     };
 
     return (
@@ -47,14 +75,15 @@ export default function DepositPage() {
                             <form onSubmit={handleDeposit} className="space-y-6">
                                 <div className="space-y-2">
                                     <Label htmlFor="amount">Amount (₹)</Label>
-                                    <Input id="amount" type="number" placeholder="Enter amount" required min="100" />
+                                    <Input id="amount" type="number" placeholder="Enter amount" required min="100" value={amount} onChange={e => setAmount(e.target.value)} />
                                 </div>
                                 <div className="space-y-2">
                                     <Label htmlFor="utr">UTR Number</Label>
-                                    <Input id="utr" type="text" placeholder="Enter 12-digit UTR number" required />
+                                    <Input id="utr" type="text" placeholder="Enter 12-digit UTR number" required value={utr} onChange={e => setUtr(e.target.value)} />
                                     <p className="text-xs text-muted-foreground">You can find this in your payment app's history.</p>
                                 </div>
-                                <Button type="submit" className="w-full font-bold" size="lg">
+                                <Button type="submit" className="w-full font-bold" size="lg" disabled={isPending}>
+                                    {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                     Submit Deposit
                                 </Button>
                             </form>

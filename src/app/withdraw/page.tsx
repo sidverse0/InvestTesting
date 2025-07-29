@@ -1,3 +1,4 @@
+
 "use client"
 
 import AppLayout from "@/components/AppLayout";
@@ -8,18 +9,47 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
-import { Info } from "lucide-react";
+import { Info, Loader2 } from "lucide-react";
+import { useTransition, useState } from "react";
+import { submitWithdrawal } from "../actions";
 
 export default function WithdrawPage() {
     const { toast } = useToast();
+    const [isPending, startTransition] = useTransition();
+    const [name, setName] = useState("");
+    const [bankDetails, setBankDetails] = useState("");
+    const [amount, setAmount] = useState("");
+
 
     const handleWithdraw = (e: React.FormEvent) => {
         e.preventDefault();
-        toast({
-            title: "Withdrawal Request Submitted",
-            description: "Your withdrawal is pending approval and will be processed soon.",
-        });
-        // Here you would call a server action to save the pending withdrawal to Firestore
+         if (!name || !bankDetails || !amount) {
+            toast({
+                title: "Missing fields",
+                description: "Please fill in all fields.",
+                variant: "destructive",
+            });
+            return;
+        }
+
+        startTransition(async () => {
+            const result = await submitWithdrawal({ name, bankDetails, amount: Number(amount) });
+            if (result.success) {
+                toast({
+                    title: "Withdrawal Request Submitted",
+                    description: "Your withdrawal is pending approval and will be processed soon.",
+                });
+                setName("");
+                setBankDetails("");
+                setAmount("");
+            } else {
+                 toast({
+                    title: "Withdrawal Failed",
+                    description: result.error,
+                    variant: "destructive",
+                });
+            }
+        })
     };
 
     return (
@@ -37,15 +67,15 @@ export default function WithdrawPage() {
                         <form onSubmit={handleWithdraw} className="space-y-6">
                             <div className="space-y-2">
                                 <Label htmlFor="name">Account Holder Name</Label>
-                                <Input id="name" type="text" placeholder="Enter your full name" required />
+                                <Input id="name" type="text" placeholder="Enter your full name" required value={name} onChange={e => setName(e.target.value)} />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="bank-details">Bank Name / UPI ID</Label>
-                                <Textarea id="bank-details" placeholder="e.g., State Bank of India - XXXXXX1234 OR yourname@upi" required />
+                                <Textarea id="bank-details" placeholder="e.g., State Bank of India - XXXXXX1234 OR yourname@upi" required value={bankDetails} onChange={e => setBankDetails(e.target.value)} />
                             </div>
                             <div className="space-y-2">
                                 <Label htmlFor="amount">Amount (₹)</Label>
-                                <Input id="amount" type="number" placeholder="Enter amount to withdraw" required min="510" />
+                                <Input id="amount" type="number" placeholder="Enter amount to withdraw" required min="510" value={amount} onChange={e => setAmount(e.target.value)} />
                             </div>
                             <Alert variant="default" className="bg-blue-50 border-blue-200">
                                 <Info className="h-4 w-4 text-blue-600" />
@@ -53,7 +83,8 @@ export default function WithdrawPage() {
                                     Withdrawals are typically processed within 24 hours.
                                 </AlertDescription>
                             </Alert>
-                            <Button type="submit" className="w-full font-bold" size="lg">
+                            <Button type="submit" className="w-full font-bold" size="lg" disabled={isPending}>
+                                {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                                 Request Withdrawal
                             </Button>
                         </form>

@@ -1,15 +1,43 @@
+
+"use client";
+
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { type InvestmentPlan } from "@/lib/types";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
-import { TrendingUp, BadgePercent } from "lucide-react";
+import { TrendingUp, BadgePercent, Loader2 } from "lucide-react";
+import { useTransition } from "react";
+import { investInPlan } from "@/app/actions";
+import { useToast } from "@/hooks/use-toast";
 
 type InvestmentPlanCardProps = {
   plan: InvestmentPlan;
 };
 
 export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
+  const [isPending, startTransition] = useTransition();
+  const { toast } = useToast();
+
+  const handleInvest = () => {
+    startTransition(async () => {
+        const result = await investInPlan(plan.id, plan.principal, plan.name);
+        if (result.success) {
+            toast({
+                title: "Investment Successful!",
+                description: `You have invested ₹${plan.principal} in the ${plan.name}.`,
+            });
+        } else {
+            toast({
+                title: "Investment Failed",
+                description: result.error,
+                variant: "destructive",
+            });
+        }
+    });
+  };
+
+
   return (
     <Card className="flex flex-col overflow-hidden shadow-lg transition-transform hover:scale-105 duration-300">
       <CardHeader className="p-0 relative">
@@ -42,7 +70,10 @@ export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
         </CardDescription>
       </CardContent>
       <CardFooter className="p-4 pt-0">
-        <Button className="w-full font-bold">Invest Now</Button>
+        <Button className="w-full font-bold" onClick={handleInvest} disabled={isPending}>
+          {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          Invest Now
+        </Button>
       </CardFooter>
     </Card>
   );
