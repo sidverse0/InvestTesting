@@ -5,7 +5,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { Loader2, QrCode, ClipboardCheck, Wallet } from "lucide-react";
+import { Loader2, QrCode } from "lucide-react";
 
 import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
@@ -17,8 +17,8 @@ import { useToast } from "@/hooks/use-toast";
 import { submitDeposit } from "../actions";
 
 export default function DepositPage() {
-    const router = useRouter();
     const { user, loading } = useAuth();
+    const router = useRouter();
     const { toast } = useToast();
     const [isPending, startTransition] = useTransition();
     const [utr, setUtr] = useState("");
@@ -48,7 +48,7 @@ export default function DepositPage() {
 
         if (!user) {
              toast({
-                title: "Not Logged In",
+                title: "Not Authenticated",
                 description: "You must be logged in to make a deposit.",
                 variant: "destructive",
             });
@@ -58,7 +58,11 @@ export default function DepositPage() {
         startTransition(async () => {
             const result = await submitDeposit(user, { amount: numericAmount, utr });
             if (result.success) {
-                router.push('/deposit/success');
+                toast({
+                    title: "Deposit Submitted!",
+                    description: "Your request is pending admin approval.",
+                });
+                router.push('/transactions');
             } else {
                 toast({
                     title: "Deposit Failed",
@@ -79,8 +83,24 @@ export default function DepositPage() {
         );
     }
 
+    if (!user) {
+        return (
+            <AppLayout>
+                <div className="flex-1 flex items-center justify-center p-4">
+                   <Card>
+                       <CardContent className="p-8">
+                           <CardTitle>Authentication Required</CardTitle>
+                           <CardDescription>Please log in to deposit funds.</CardDescription>
+                            <Button onClick={() => router.push('/')} className="mt-4">Go to Login</Button>
+                       </CardContent>
+                   </Card>
+                </div>
+            </AppLayout>
+        );
+    }
+
     return (
-         <AppLayout>
+        <AppLayout>
             <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
                 <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
                     <h1 className="text-3xl font-bold tracking-tight font-headline">
@@ -88,15 +108,20 @@ export default function DepositPage() {
                     </h1>
                     <p className="text-muted-foreground">Scan the QR, enter the amount and UTR, and submit.</p>
                 </motion.div>
-
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }} className="w-full max-w-md mx-auto">
-                     <Card className="overflow-hidden">
+                
+                <motion.div 
+                    initial={{ opacity: 0, y: 20 }} 
+                    animate={{ opacity: 1, y: 0 }} 
+                    transition={{ duration: 0.5, delay: 0.1 }} 
+                    className="w-full max-w-md mx-auto"
+                >
+                    <Card className="overflow-hidden">
                         <CardHeader>
                             <CardTitle className="flex items-center gap-2 font-headline"><QrCode className="h-6 w-6"/> Scan & Pay</CardTitle>
                             <CardDescription>Pay using any UPI app, then submit the details below.</CardDescription>
                         </CardHeader>
                         <CardContent className="p-6 pt-0">
-                             <div className="p-4 bg-card rounded-lg w-fit mx-auto mb-4 border relative">
+                            <div className="p-4 bg-card rounded-lg w-fit mx-auto mb-4 border relative">
                                 <Image 
                                     src="https://placehold.co/300x300.png" 
                                     alt="UPI QR Code" 
