@@ -61,10 +61,10 @@ export default function WithdrawPage() {
             });
             return;
         }
-        if (Number(amount) < 510) {
+        if (Number(amount) < 10) {
             toast({
                 title: "Invalid Amount",
-                description: "Minimum withdrawal amount is ₹510.",
+                description: "Minimum withdrawal amount is ₹10.",
                 variant: "destructive",
             });
             return;
@@ -139,7 +139,7 @@ export default function WithdrawPage() {
                         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                            <WalletIconColored />
                         </div>
-                        <Input id="amount" type="number" placeholder="Amount (₹) - Min ₹510" required min="510" value={amount} onChange={e => setAmount(e.target.value)} className="pl-12 py-6 text-lg"/>
+                        <Input id="amount" type="number" placeholder="Amount (₹) - Min ₹10" required min="10" value={amount} onChange={e => setAmount(e.target.value)} className="pl-12 py-6 text-lg"/>
                     </div>
 
                     <div className="!mt-auto space-y-4 pt-4">

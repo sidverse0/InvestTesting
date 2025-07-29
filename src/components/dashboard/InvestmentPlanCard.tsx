@@ -36,7 +36,7 @@ export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
     if (appUser.balance < plan.principal) {
         toast({
             title: "Insufficient Balance",
-            description: `You need at least ₹${plan.principal} to invest. Please deposit more funds.`,
+            description: `You need at least ₹${plan.principal.toLocaleString()} to invest. Please deposit more funds.`,
             variant: "destructive",
         });
         return;
@@ -45,10 +45,6 @@ export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
     startTransition(async () => {
         const result = await investInPlan(user, plan.id, plan.principal, plan.name);
         if (result.success) {
-            toast({
-                title: "Investment Successful!",
-                description: `You have invested ₹${plan.principal} in the ${plan.name}.`,
-            });
             router.push('/investments/success');
         } else {
             toast({

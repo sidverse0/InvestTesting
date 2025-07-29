@@ -134,7 +134,7 @@ export async function updateTransactionStatus(user: User | null, transactionId: 
             if (newStatus === 'success' && txData.type === 'deposit') {
                 const userDoc = await firestoreTransaction.get(userRef);
                 if (!userDoc.exists()) throw new Error("User not found!");
-                const currentBalance = userDoc.data().balance;
+                const currentBalance = userDoc.data().balance || 0;
                 const newBalance = currentBalance + txData.amount;
                 firestoreTransaction.update(userRef, { balance: newBalance });
             }
@@ -144,7 +144,7 @@ export async function updateTransactionStatus(user: User | null, transactionId: 
             if (newStatus === 'failed' && txData.type === 'withdraw') {
                 const userDoc = await firestoreTransaction.get(userRef);
                 if (!userDoc.exists()) throw new Error("User not found!");
-                const currentBalance = userDoc.data().balance;
+                const currentBalance = userDoc.data().balance || 0;
                 firestoreTransaction.update(userRef, { balance: currentBalance + txData.amount });
             }
         });
