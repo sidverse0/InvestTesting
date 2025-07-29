@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { CircleDollarSign, Loader2 } from 'lucide-react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
 import { auth } from '@/lib/firebase';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/hooks/use-auth';
 
@@ -40,14 +40,15 @@ export default function LoginPage() {
       setIsSubmitting(false);
     }
   };
+
+  useEffect(() => {
+    if (!loading && user) {
+      router.push('/dashboard');
+    }
+  }, [user, loading, router]);
   
-  if (loading) {
+  if (loading || user) {
     return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
-  }
-  
-  if (user) {
-    router.push('/dashboard');
-    return null;
   }
 
   return (
