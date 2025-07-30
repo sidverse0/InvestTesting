@@ -12,7 +12,7 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 
 export default function AdminPage() {
-    const { user, loading, appUser } = useAuth();
+    const { user, loading } = useAuth();
     const [transactions, setTransactions] = useState<Transaction[]>([]);
     const router = useRouter();
 
