@@ -6,40 +6,13 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Info, Loader2, X, Wallet } from "lucide-react";
+import { Info, Loader2, X, Wallet, User, Landmark } from "lucide-react";
 import { useTransition, useState } from "react";
 import { submitWithdrawal } from "../actions";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/hooks/use-auth";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
-
-const UserIconColored = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6 text-blue-500">
-        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-        <circle cx="12" cy="7" r="4" />
-    </svg>
-);
-
-const LandmarkIconColored = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6 text-purple-500">
-        <line x1="3" y1="22" x2="21" y2="22" />
-        <line x1="6" y1="18" x2="6" y2="11" />
-        <line x1="10" y1="18" x2="10" y2="11" />
-        <line x1="14" y1="18" x2="14" y2="11" />
-        <line x1="18" y1="18" x2="18" y2="11" />
-        <polygon points="12 2 20 7 4 7" />
-    </svg>
-);
-
-const WalletIconColored = () => (
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-6 w-6 text-green-500">
-        <path d="M21 12V7H5a2 2 0 0 1 0-4h14v4" />
-        <path d="M3 5v14a2 2 0 0 0 2 2h16v-5" />
-        <path d="M18 12a2 2 0 0 0 0 4h4v-4Z" />
-    </svg>
-);
-
 
 export default function WithdrawPage() {
     const { toast } = useToast();
@@ -125,19 +98,19 @@ export default function WithdrawPage() {
                 <form onSubmit={handleWithdraw} className="space-y-6 flex-grow flex flex-col">
                     <div className="relative">
                         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                           <UserIconColored />
+                           <User className="h-5 w-5 text-muted-foreground" />
                         </div>
                         <Input id="name" type="text" placeholder="Account Holder Name" required value={name} onChange={e => setName(e.target.value)} className="pl-12 py-6 text-lg"/>
                     </div>
                     <div className="relative">
                          <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                           <LandmarkIconColored />
+                           <Landmark className="h-5 w-5 text-muted-foreground" />
                         </div>
                         <Input id="bank-details" placeholder="Bank Name / UPI ID" required value={bankDetails} onChange={e => setBankDetails(e.target.value)} className="pl-12 py-6 text-lg" />
                     </div>
                     <div className="relative">
                         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
-                           <WalletIconColored />
+                           <Wallet className="h-5 w-5 text-muted-foreground" />
                         </div>
                         <Input id="amount" type="number" placeholder="Amount (₹) - Min ₹10" required min="10" value={amount} onChange={e => setAmount(e.target.value)} className="pl-12 py-6 text-lg"/>
                     </div>

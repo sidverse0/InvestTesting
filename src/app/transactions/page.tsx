@@ -8,7 +8,6 @@ import { db } from "@/lib/firebase";
 import { Transaction } from "@/lib/types";
 import { collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 
 export default function TransactionsPage() {
     const { user } = useAuth();
@@ -37,17 +36,17 @@ export default function TransactionsPage() {
     return (
         <AppLayout>
             <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
-                 <motion.div initial={{y: -20, opacity: 0}} animate={{y: 0, opacity: 1}} transition={{duration: 0.5}}>
+                 <div>
                     <h1 className="text-3xl font-bold tracking-tight font-headline">
                         Transaction History
                     </h1>
                     <p className="text-muted-foreground">
                         A complete record of all your financial activities.
                     </p>
-                </motion.div>
-                <motion.div initial={{scale: 0.95, opacity: 0}} animate={{scale: 1, opacity: 1}} transition={{duration: 0.5, delay: 0.2}}>
+                </div>
+                <div>
                     <TransactionHistory transactions={transactions} showFilters={true} />
-                </motion.div>
+                </div>
             </div>
         </AppLayout>
     );

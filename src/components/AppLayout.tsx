@@ -14,7 +14,6 @@ import {
   Home,
 } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
-import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
 const regularNavItems = [
@@ -26,7 +25,6 @@ const regularNavItems = [
 
 const adminNavItem = { href: "/admin", icon: ShieldCheck, label: "Admin" };
 
-// Updated admin nav items as per user request
 const adminMobileNavItems = [
   { href: "/dashboard", icon: Home, label: "Home" },
   { href: "/transactions", icon: History, label: "Transactions" },
@@ -60,7 +58,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
             key={item.label}
             href={item.href}
             className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all hover:text-primary ${
-              pathname === item.href || (item.href === '/dashboard' && pathname === '/') ? "bg-muted text-primary" : "text-muted-foreground"
+              pathname.startsWith(item.href) ? "bg-muted text-primary" : "text-muted-foreground"
             }`}
           >
             <item.icon className="h-4 w-4" />
@@ -100,10 +98,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                      const isActive = pathname.startsWith(item.href);
                      return (
                         <Link key={item.label} href={item.href} className="flex flex-col items-center justify-center text-center p-1 rounded-lg">
-                           <motion.div whileTap={{scale: 0.9}} className="relative flex flex-col items-center">
+                           <div className="relative flex flex-col items-center">
                                 <item.icon className={cn("h-6 w-6 mb-1 transition-colors", isActive ? "text-primary" : "text-muted-foreground")}/>
-                                {isActive && <motion.div className="h-1 w-1 rounded-full bg-primary absolute -bottom-1" layoutId="active-indicator" />}
-                           </motion.div>
+                                {isActive && <div className="h-1 w-1 rounded-full bg-primary absolute -bottom-1" />}
+                           </div>
                             <span className={cn("text-xs font-medium transition-colors", isActive ? "text-primary" : "text-muted-foreground")}>{item.label}</span>
                         </Link>
                      )

@@ -5,7 +5,6 @@ import AppLayout from "@/components/AppLayout";
 import ProfileInfo from "@/components/profile/ProfileInfo";
 import { useAuth } from "@/hooks/use-auth";
 import { auth } from "@/lib/firebase";
-import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { LogOut, History, Briefcase } from "lucide-react";
@@ -36,41 +35,17 @@ export default function ProfilePage() {
         }
     };
 
-    const containerVariants = {
-        hidden: { opacity: 0 },
-        visible: {
-          opacity: 1,
-          transition: {
-            staggerChildren: 0.15
-          }
-        }
-      };
-    
-      const itemVariants = {
-        hidden: { y: 20, opacity: 0 },
-        visible: {
-          y: 0,
-          opacity: 1,
-          transition: {
-            duration: 0.5
-          }
-        }
-    };
-
     return (
         <AppLayout>
             <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
-                <motion.div 
-                    initial="hidden"
-                    animate="visible"
-                    variants={containerVariants}
+                <div 
                     className="grid gap-8"
                 >
-                   <motion.div variants={itemVariants}>
+                   <div>
                         <ProfileInfo user={appUser} />
-                   </motion.div>
+                   </div>
                    
-                   <motion.div variants={itemVariants}>
+                   <div>
                         <Card>
                              <CardHeader>
                                 <CardTitle className="font-headline">My Portfolio</CardTitle>
@@ -91,15 +66,15 @@ export default function ProfilePage() {
                                 </Link>
                             </CardContent>
                         </Card>
-                   </motion.div>
+                   </div>
 
-                   <motion.div variants={itemVariants}>
+                   <div>
                         <Button variant="destructive" className="w-full" onClick={handleLogout}>
                             <LogOut className="mr-2 h-4 w-4" />
                             Logout
                         </Button>
-                   </motion.div>
-                </motion.div>
+                   </div>
+                </div>
             </div>
         </AppLayout>
     );

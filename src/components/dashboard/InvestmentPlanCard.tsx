@@ -24,6 +24,7 @@ export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
   const router = useRouter();
 
   const canAfford = appUser ? appUser.balance >= plan.principal : false;
+  const buttonDisabled = isPending || !user || !canAfford;
 
   const handleInvest = () => {
     if (!user) {
@@ -56,6 +57,12 @@ export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
         }
     });
   };
+
+  const getButtonText = () => {
+      if (!user) return "Login to Invest";
+      if (!canAfford) return "Insufficient Balance";
+      return "Invest Now";
+  }
 
 
   return (
@@ -90,9 +97,9 @@ export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
         </CardDescription>
       </CardContent>
       <CardFooter className="p-4 pt-0">
-        <Button className="w-full font-bold" onClick={handleInvest} disabled={isPending || !user}>
+        <Button className="w-full font-bold" onClick={handleInvest} disabled={buttonDisabled}>
           {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          { !canAfford && user ? "Insufficient Balance" : "Invest Now"}
+          {getButtonText()}
         </Button>
       </CardFooter>
     </Card>

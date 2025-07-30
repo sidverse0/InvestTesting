@@ -8,7 +8,6 @@ import { db } from "@/lib/firebase";
 import { Transaction } from "@/lib/types";
 import { collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
 import { useEffect, useState } from "react";
-import { motion } from "framer-motion";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default function InvestmentsPage() {
@@ -42,51 +41,22 @@ export default function InvestmentsPage() {
     const activeInvestments = investments.filter(inv => inv.status === 'success' || inv.status === 'pending');
     const completedInvestments = investments.filter(inv => inv.status === 'completed');
 
-    const containerVariants = {
-        hidden: { opacity: 0 },
-        visible: {
-          opacity: 1,
-          transition: {
-            staggerChildren: 0.1,
-            delayChildren: 0.2,
-          }
-        }
-    };
-    
-    const itemVariants = {
-    hidden: { y: 20, opacity: 0 },
-    visible: {
-        y: 0,
-        opacity: 1,
-        transition: {
-        duration: 0.5
-        }
-    }
-    };
-
     return (
         <AppLayout>
             <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
-                <motion.div
-                    initial={{ y: -20, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ duration: 0.5 }}
-                >
+                <div>
                     <h1 className="text-3xl font-bold tracking-tight font-headline">
                         My Investments
                     </h1>
                     <p className="text-muted-foreground">
                         An overview of your investment portfolio.
                     </p>
-                </motion.div>
+                </div>
 
-                <motion.div 
-                    variants={containerVariants}
-                    initial="hidden"
-                    animate="visible"
+                <div 
                     className="grid gap-8 md:grid-cols-2"
                 >
-                    <motion.div variants={itemVariants}>
+                    <div>
                         <Card className="h-full">
                              <CardHeader>
                                 <CardTitle className="font-headline">Active Investments</CardTitle>
@@ -96,8 +66,8 @@ export default function InvestmentsPage() {
                                 <InvestmentList investments={activeInvestments} />
                             </CardContent>
                         </Card>
-                    </motion.div>
-                     <motion.div variants={itemVariants}>
+                    </div>
+                     <div>
                         <Card className="h-full">
                             <CardHeader>
                                 <CardTitle className="font-headline">Completed Investments</CardTitle>
@@ -107,8 +77,8 @@ export default function InvestmentsPage() {
                                 <InvestmentList investments={completedInvestments} />
                             </CardContent>
                         </Card>
-                    </motion.div>
-                </motion.div>
+                    </div>
+                </div>
             </div>
         </AppLayout>
     );
