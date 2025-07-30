@@ -1,3 +1,4 @@
+
 "use client";
 
 import { Button } from "@/components/ui/button";
@@ -25,8 +26,21 @@ export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
   const canAfford = appUser ? appUser.balance >= plan.principal : false;
 
   const handleInvest = () => {
-    if (!user || !canAfford) {
-        return; // Button should be disabled, but this is a safeguard
+    if (!user) {
+        toast({
+            title: "Authentication Required",
+            description: "Please log in to invest.",
+            variant: "destructive",
+        });
+        return;
+    }
+    if (!canAfford) {
+        toast({
+            title: "Insufficient Balance",
+            description: "You do not have enough funds for this investment.",
+            variant: "destructive",
+        });
+        return;
     }
 
     startTransition(async () => {
@@ -76,9 +90,9 @@ export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
         </CardDescription>
       </CardContent>
       <CardFooter className="p-4 pt-0">
-        <Button className="w-full font-bold" onClick={handleInvest} disabled={isPending || !user || !canAfford}>
+        <Button className="w-full font-bold" onClick={handleInvest} disabled={isPending || !user}>
           {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          { !user ? "Please Login" : !canAfford ? "Insufficient Balance" : "Invest Now"}
+          { !canAfford && user ? "Insufficient Balance" : "Invest Now"}
         </Button>
       </CardFooter>
     </Card>
