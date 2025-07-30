@@ -23,13 +23,11 @@ export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
   const { appUser, user } = useAuth();
   const router = useRouter();
 
-  const handleInvest = () => {
-    if (!appUser || !user) {
-        return;
-    }
+  const canAfford = appUser ? appUser.balance >= plan.principal : false;
 
-    if (appUser.balance < plan.principal) {
-        return;
+  const handleInvest = () => {
+    if (!appUser || !user || !canAfford) {
+        return; // Do nothing if user can't invest
     }
 
     startTransition(async () => {
@@ -79,9 +77,9 @@ export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
         </CardDescription>
       </CardContent>
       <CardFooter className="p-4 pt-0">
-        <Button className="w-full font-bold" onClick={handleInvest} disabled={isPending}>
+        <Button className="w-full font-bold" onClick={handleInvest} disabled={isPending || !canAfford || !user}>
           {isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Invest Now
+          { !user ? "Please Login" : !canAfford ? "Insufficient Balance" : "Invest Now"}
         </Button>
       </CardFooter>
     </Card>

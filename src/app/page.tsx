@@ -43,7 +43,7 @@ export default function LoginPage() {
       }
 
       toast({ title: 'Login successful!' });
-      router.push('/dashboard');
+      // The AuthProvider will handle redirection via its useEffect
     } catch (error: any) {
       console.error(error);
       toast({

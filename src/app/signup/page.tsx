@@ -39,6 +39,7 @@ export default function SignupPage() {
       const userRef = doc(db, 'users', firebaseUser.uid);
       const userSnap = await getDoc(userRef);
 
+      // This should always be true for a new user, but is a good safeguard.
       if (!userSnap.exists()) {
           const newUser: User = {
               uid: firebaseUser.uid,
@@ -67,7 +68,23 @@ export default function SignupPage() {
           });
       }
 
-      router.push('/dashboard');
+      const idToken = await firebaseUser.getIdToken();
+       // Create session cookie
+      const response = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ idToken }),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to create session after signup');
+      }
+
+      // Let AuthProvider handle redirect
+      // router.push('/dashboard'); 
+
     } catch (error: any) {
       console.error(error);
       toast({

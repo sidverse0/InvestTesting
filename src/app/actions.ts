@@ -172,12 +172,12 @@ export async function investInPlan(user: User | null, planId: string, principal:
             const userDoc = await transaction.get(userRef);
 
             if (!userDoc.exists()) {
-                throw "User not found!";
+                throw new Error("User not found!");
             }
 
             const currentBalance = userDoc.data().balance;
             if (currentBalance < principal) {
-                throw "Insufficient balance.";
+                throw new Error("Insufficient balance.");
             }
 
             // Deduct principal from balance
@@ -201,9 +201,9 @@ export async function investInPlan(user: User | null, planId: string, principal:
         revalidatePath('/transactions');
         revalidatePath('/profile');
         
-        return { success: true };
+        return { success: true, error: null };
     } catch (error: any) {
         console.error("Error investing in plan:", error);
-        return { success: false, error: typeof error === 'string' ? error : "Failed to invest in plan." };
+        return { success: false, error: error.message || "Failed to invest in plan." };
     }
 }
