@@ -36,16 +36,18 @@ export async function submitDeposit(formData: FormData) {
             date: new Date(),
             details: `Deposit via UPI`
         });
-
+        
         const message = `
-*New Deposit Request*
--------------------------
-*User:* ${user.name} (${user.email})
-*Amount:* ₹${amount.toLocaleString('en-IN')}
-*UTR:* \`${utr}\`
--------------------------
-An admin needs to verify and approve this request.
-Transaction ID: \`${transaction.id}\`
+🔔 *New Deposit Request*
+
+👤 *User:* \`${user.email}\`
+💰 *Amount:* ₹${amount.toLocaleString('en-IN')}
+🏦 *UTR:* \`${utr}\`
+💳 *Current Balance:* ₹${user.balance.toLocaleString('en-IN')}
+📅 *Date:* ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+🆔 *Request ID:* \`${transaction.id}\`
+
+Please approve or reject this deposit request.
         `;
 
         await sendTelegramMessage(message);
@@ -89,16 +91,17 @@ export async function submitWithdrawal(userEmail: string, formData: { name: stri
         });
 
         const message = `
-*New Withdrawal Request*
--------------------------
-*User:* ${user.name} (${user.email})
-*Amount:* ₹${formData.amount.toLocaleString('en-IN')}
-*To Account:* ${formData.name}
-*Bank/UPI:* ${formData.bankDetails}
-*Current Balance:* ₹${(user.balance - formData.amount).toLocaleString('en-IN')}
--------------------------
-An admin needs to process this withdrawal.
-Transaction ID: \`${transaction.id}\`
+🔔 *New Withdrawal Request*
+
+👤 *User:* \`${user.email}\`
+💰 *Amount:* ₹${formData.amount.toLocaleString('en-IN')}
+🏦 *To Account:* ${formData.name}
+💳 *Bank/UPI:* \`${formData.bankDetails}\`
+📈 *Balance After:* ₹${(user.balance).toLocaleString('en-IN')}
+📅 *Date:* ${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })}
+🆔 *Request ID:* \`${transaction.id}\`
+
+Please process this withdrawal request.
         `;
 
         await sendTelegramMessage(message);
@@ -110,6 +113,8 @@ Transaction ID: \`${transaction.id}\`
         return { success: true, error: null };
     } catch (error: any) {
         console.error("Error submitting withdrawal:", error);
+        // Refund if any error occurred after deduction
+        db.updateUser(user.uid, { balance: user.balance + formData.amount });
         return { success: false, error: error.message || "Failed to submit withdrawal request." };
     }
 }
