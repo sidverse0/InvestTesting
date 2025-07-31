@@ -1,27 +1,28 @@
+import { type InvestmentPlan, type Transaction, type User } from "./types";
 
-import { initializeApp, getApps, getApp, FirebaseApp } from "firebase/app";
-import { getAuth, Auth } from "firebase/auth";
-import { getFirestore, Firestore } from "firebase/firestore";
-
-const firebaseConfig = {
-  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
-  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID,
-  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID,
-  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID,
-  measurementId: process.env.NEXT_PUBLIC_FIREBASE_MEASUREMENT_ID,
+export const DUMMY_USER: User = {
+    uid: 'user-12345',
+    name: 'Satoshi Nakamoto',
+    email: 'satoshi@gmx.com',
+    password: 'password123',
+    balance: 50000,
+    loginStreak: 12,
+    avatarUrl: 'https://placehold.co/100x100.png',
 };
 
-// Initialize Firebase
-let app: FirebaseApp;
-if (!getApps().length) {
-    app = initializeApp(firebaseConfig);
-} else {
-    app = getApp();
-}
+export const DUMMY_PLANS: InvestmentPlan[] = [
+    { id: 'plan1', name: 'Starter Plan', principal: 100, returns: 410, duration: 30, badge: 'Popular', image: 'https://placehold.co/400x200.png', dataAiHint: 'city night' },
+    { id: 'plan2', name: 'Growth Plan', principal: 200, returns: 680, duration: 40, image: 'https://placehold.co/400x200.png', dataAiHint: 'mountain landscape' },
+    { id: 'plan3', name: 'Pro Plan', principal: 400, returns: 890, duration: 45, badge: 'Best Value', image: 'https://placehold.co/400x200.png', dataAiHint: 'abstract curves' },
+    { id: 'plan4', name: 'Expert Plan', principal: 600, returns: 1080, duration: 50, image: 'https://placehold.co/400x200.png', dataAiHint: 'modern architecture' },
+    { id: 'plan5', name: 'Whale Plan', principal: 1000, returns: 1550, duration: 60, image: 'https://placehold.co/400x200.png', dataAiHint: 'ocean waves' },
+];
 
-const auth = getAuth(app);
-const db = getFirestore(app);
-
-export { app, auth, db };
+export const DUMMY_TRANSACTIONS: Omit<Transaction, 'id'>[] = [
+    { uid: 'user-123', type: 'deposit', status: 'success', amount: 10000, date: new Date('2023-10-26'), details: 'UTR: 329948572981' },
+    { uid: 'user-123', type: 'investment', status: 'success', amount: 5000, date: new Date('2023-10-25'), details: 'Invested in Pro Plan' },
+    { uid: 'user-123', type: 'withdraw', status: 'pending', amount: 1000, date: new Date('2023-10-24'), details: 'To SBI Account' },
+    { uid: 'user-123', type: 'bonus', status: 'success', amount: 50, date: new Date('2023-10-23'), details: 'Sign-up bonus' },
+    { uid: 'user-123', type: 'return', status: 'success', amount: 410, date: new Date('2023-10-22'), details: 'From Starter Plan' },
+    { uid: 'user-123', type: 'deposit', status: 'failed', amount: 2000, date: new Date('2023-10-21'), details: 'UTR: 329948572123' },
+];

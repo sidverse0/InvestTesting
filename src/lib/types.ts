@@ -1,6 +1,4 @@
 
-import { Timestamp } from "firebase/firestore";
-
 export interface InvestmentPlan {
   id: string;
   name: string;
@@ -19,22 +17,23 @@ export interface Transaction {
   type: 'deposit' | 'withdraw' | 'investment' | 'return' | 'bonus';
   status: 'pending' | 'success' | 'failed' | 'completed';
   amount: number;
-  date: Timestamp;
+  date: Date;
   details: string;
   bankName?: string;
   upiId?: string;
   accountHolderName?: string;
   planId?: string;
   planName?: string;
-  lastReturnDate?: Timestamp;
+  lastReturnDate?: Date;
 }
 
 export interface User {
   uid: string;
   name: string;
   email: string;
+  password?: string; // Should be hashed in a real app
   balance: number;
   loginStreak: number;
   avatarUrl?: string;
-  lastLoginBonus?: Timestamp;
+  lastLoginBonus?: Date;
 }

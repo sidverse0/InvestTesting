@@ -3,34 +3,20 @@
 
 import AppLayout from "@/components/AppLayout";
 import TransactionHistory from "@/components/transactions/TransactionHistory";
-import { useAuth } from "@/hooks/use-auth";
-import { db } from "@/lib/firebase";
+import { useUser } from "@/context/UserContext";
+import { db } from "@/lib/db";
 import { Transaction } from "@/lib/types";
-import { collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
 import { useEffect, useState } from "react";
 
 export default function TransactionsPage() {
-    const { user } = useAuth();
+    const { user } = useUser();
     const [transactions, setTransactions] = useState<Transaction[]>([]);
 
     useEffect(() => {
-        if (!user) return;
-
-        const q = query(
-            collection(db, "transactions"), 
-            where("uid", "==", user.uid),
-            orderBy("date", "desc")
-        );
-
-        const unsubscribe = onSnapshot(q, (querySnapshot) => {
-            const userTransactions: Transaction[] = [];
-            querySnapshot.forEach((doc) => {
-                userTransactions.push({ id: doc.id, ...doc.data() } as Transaction);
-            });
+        if (user) {
+            const userTransactions = db.getTransactionsByUserId(user.uid);
             setTransactions(userTransactions);
-        });
-
-        return () => unsubscribe();
+        }
     }, [user]);
 
     return (

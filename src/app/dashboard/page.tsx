@@ -3,9 +3,10 @@
 import AppLayout from "@/components/AppLayout";
 import BalanceCard from "@/components/dashboard/BalanceCard";
 import InvestmentPlanCard from "@/components/dashboard/InvestmentPlanCard";
-import { DUMMY_PLANS } from "@/lib/constants";
+import { db } from "@/lib/db";
 
 export default function DashboardPage() {
+  const plans = db.getPlans();
   return (
     <AppLayout>
       <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
@@ -26,7 +27,7 @@ export default function DashboardPage() {
                 Investment Plans
             </h2>
             <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
-            {DUMMY_PLANS.map((plan) => (
+            {plans.map((plan) => (
                 <InvestmentPlanCard key={plan.id} plan={plan} />
             ))}
             </div>

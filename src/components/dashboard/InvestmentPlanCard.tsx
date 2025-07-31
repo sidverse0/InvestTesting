@@ -10,8 +10,8 @@ import { TrendingUp, BadgePercent, Loader2 } from "lucide-react";
 import { useTransition } from "react";
 import { investInPlan } from "@/app/actions";
 import { useToast } from "@/hooks/use-toast";
-import { useAuth } from "@/hooks/use-auth";
 import { useRouter } from "next/navigation";
+import { useUser } from "@/context/UserContext";
 
 type InvestmentPlanCardProps = {
   plan: InvestmentPlan;
@@ -20,10 +20,10 @@ type InvestmentPlanCardProps = {
 export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
-  const { appUser, user } = useAuth();
+  const { user } = useUser();
   const router = useRouter();
 
-  const canAfford = appUser ? appUser.balance >= plan.principal : false;
+  const canAfford = user ? user.balance >= plan.principal : false;
   const buttonDisabled = isPending || !user || !canAfford;
 
   const handleInvest = () => {
@@ -45,7 +45,7 @@ export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
     }
 
     startTransition(async () => {
-        const result = await investInPlan(user, plan.id, plan.principal, plan.name);
+        const result = await investInPlan(user.email, plan.id, plan.principal, plan.name);
         if (result.success) {
             router.push('/investments/success');
         } else {

@@ -1,7 +1,7 @@
 
 "use client"
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -16,22 +16,14 @@ import {
   XCircle,
   Clock,
   TrendingUp,
-  Loader2,
   Trophy
 } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
-import { Button } from "../ui/button";
-import { updateTransactionStatus } from "@/app/actions";
-import { useToast } from "@/hooks/use-toast";
-import { Separator } from "../ui/separator";
-import { useAuth } from "@/hooks/use-auth";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "@/lib/firebase";
+import { db } from "@/lib/db";
 
 type TransactionHistoryProps = {
   transactions: Transaction[];
   showFilters?: boolean;
-  isAdminView?: boolean;
 };
 
 const transactionIcons: { [key: string]: React.ReactNode } = {
@@ -65,52 +57,7 @@ const statusInfo: { [key: string]: { icon: React.ReactNode; variant: string; cla
   }
 };
 
-function ActionButtons({ txId }: { txId: string }) {
-    const [loading, setLoading] = useState<"approve" | "reject" | null>(null);
-    const { toast } = useToast();
-    const { user } = useAuth();
-
-    const handleAction = async (status: 'success' | 'failed') => {
-        setLoading(status === 'success' ? 'approve' : 'reject');
-        const result = await updateTransactionStatus(user, txId, status);
-        if (result.success) {
-            toast({ title: "Transaction updated" });
-        } else {
-            toast({ title: "Update failed", description: result.error, variant: "destructive" });
-        }
-        setLoading(null);
-    }
-
-    return (
-        <div className="flex gap-2">
-            <Button size="sm" variant="outline" className="text-green-600 border-green-600 hover:bg-green-50 hover:text-green-700" onClick={() => handleAction('success')} disabled={!!loading}>
-                {loading === 'approve' ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Approve'}
-            </Button>
-            <Button size="sm" variant="outline" className="text-red-600 border-red-600 hover:bg-red-50 hover:text-red-700" onClick={() => handleAction('failed')} disabled={!!loading}>
-                 {loading === 'reject' ? <Loader2 className="h-4 w-4 animate-spin" /> : 'Reject'}
-            </Button>
-        </div>
-    )
-}
-
-function TransactionDetails({ tx, isAdminView }: { tx: Transaction, isAdminView?: boolean }) {
-    const [userName, setUserName] = useState<string | null>(null);
-
-    useEffect(() => {
-        if (isAdminView) {
-            const fetchUserName = async () => {
-                const userDocRef = doc(db, 'users', tx.uid);
-                const userDoc = await getDoc(userDocRef);
-                if (userDoc.exists()) {
-                    setUserName(userDoc.data().name || 'N/A');
-                } else {
-                    setUserName('User not found');
-                }
-            };
-            fetchUserName();
-        }
-    }, [tx.uid, isAdminView]);
-
+function TransactionDetails({ tx }: { tx: Transaction }) {
     const mainDetail = tx.type === 'deposit' 
         ? `Deposit via UPI`
         : tx.details;
@@ -118,14 +65,13 @@ function TransactionDetails({ tx, isAdminView }: { tx: Transaction, isAdminView?
     return (
         <>
             <p className="font-medium capitalize">{mainDetail}</p>
-            {isAdminView && userName && <p className="text-sm text-muted-foreground">{`User: ${userName}`}</p>}
             {tx.utr && <p className="text-sm text-muted-foreground">{`UTR: ${tx.utr}`}</p>}
             {tx.planName && <p className="text-sm text-muted-foreground">{`Plan: ${tx.planName}`}</p>}
         </>
     );
 }
 
-export default function TransactionHistory({ transactions, showFilters = false, isAdminView = false }: TransactionHistoryProps) {
+export default function TransactionHistory({ transactions, showFilters = false }: TransactionHistoryProps) {
     const [filter, setFilter] = useState("all");
 
     const filteredTransactions = transactions.filter(t => {
@@ -133,14 +79,14 @@ export default function TransactionHistory({ transactions, showFilters = false, 
         if (filter === "pending") return t.status === "pending";
         if (filter === "completed") return t.status === "success" || t.status === "failed" || t.status === "completed";
         return t.type === filter;
-    });
+    }).sort((a, b) => b.date.getTime() - a.date.getTime());
 
   return (
     <Card>
       <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <div>
-            <CardTitle className="font-headline">{isAdminView ? "Pending Transactions" : "Recent Transactions"}</CardTitle>
-            <CardDescription>{isAdminView ? "Approve or reject user transactions." : "An overview of your recent financial activity."}</CardDescription>
+            <CardTitle className="font-headline">Recent Transactions</CardTitle>
+            <CardDescription>An overview of your recent financial activity.</CardDescription>
         </div>
         {showFilters && (
             <Tabs value={filter} onValueChange={setFilter}>
@@ -169,8 +115,8 @@ export default function TransactionHistory({ transactions, showFilters = false, 
                       {transactionIcons[tx.type]}
                     </div>
                     <div>
-                      <TransactionDetails tx={tx} isAdminView={isAdminView} />
-                      <p className="text-sm text-muted-foreground">{format(tx.date.toDate(), "PPp")}</p>
+                      <TransactionDetails tx={tx} />
+                      <p className="text-sm text-muted-foreground">{format(tx.date, "PPp")}</p>
                     </div>
                   </div>
                    <p className={`font-semibold text-lg ${tx.type === 'withdraw' || tx.type === 'investment' ? 'text-red-600' : 'text-green-600'}`}>
@@ -182,9 +128,6 @@ export default function TransactionHistory({ transactions, showFilters = false, 
                       {statusInfo[tx.status]?.icon}
                       <span className="capitalize">{tx.status}</span>
                     </Badge>
-                    {isAdminView && tx.status === 'pending' && (
-                        <ActionButtons txId={tx.id} />
-                    )}
                  </div>
               </div>
             ))
@@ -202,13 +145,12 @@ export default function TransactionHistory({ transactions, showFilters = false, 
                     <TableHead className="text-right">Amount</TableHead>
                     <TableHead className="text-center">Status</TableHead>
                     <TableHead className="text-right">Date</TableHead>
-                    {isAdminView && <TableHead className="text-center">Actions</TableHead>}
                     </TableRow>
                 </TableHeader>
                 <TableBody>
                     {filteredTransactions.length === 0 && (
                         <TableRow>
-                            <TableCell colSpan={isAdminView ? 6 : 5} className="text-center h-24">No transactions found.</TableCell>
+                            <TableCell colSpan={5} className="text-center h-24">No transactions found.</TableCell>
                         </TableRow>
                     )}
                     {filteredTransactions.map((tx) => (
@@ -219,7 +161,7 @@ export default function TransactionHistory({ transactions, showFilters = false, 
                         </div>
                         </TableCell>
                         <TableCell>
-                          <TransactionDetails tx={tx} isAdminView={isAdminView} />
+                          <TransactionDetails tx={tx} />
                         </TableCell>
                         <TableCell className={`text-right font-semibold ${tx.type === 'withdraw' || tx.type === 'investment' ? 'text-red-600' : 'text-green-600'}`}>
                             {tx.type === 'withdraw' || tx.type === 'investment' ? '-' : '+'}₹{tx.amount.toLocaleString("en-IN", {maximumFractionDigits: 2})}
@@ -231,18 +173,8 @@ export default function TransactionHistory({ transactions, showFilters = false, 
                         </Badge>
                         </TableCell>
                         <TableCell className="text-right text-muted-foreground">
-                            {format(tx.date.toDate(), "PP")}
+                            {format(tx.date, "PP")}
                         </TableCell>
-                        {isAdminView && tx.status === 'pending' && (
-                            <TableCell className="text-center">
-                                <ActionButtons txId={tx.id} />
-                            </TableCell>
-                        )}
-                        {isAdminView && tx.status !== 'pending' && (
-                            <TableCell className="text-center text-muted-foreground text-xs">
-                                -
-                            </TableCell>
-                        )}
                     </TableRow>
                     ))}
                 </TableBody>

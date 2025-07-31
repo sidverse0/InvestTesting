@@ -10,17 +10,16 @@ import { Label } from '@/components/ui/label';
 import { CircleDollarSign, Gift, Loader2 } from 'lucide-react';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { useEffect, useState } from 'react';
-import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
-import { auth, db } from '@/lib/firebase';
-import { doc, setDoc, getDoc, Timestamp, addDoc, collection } from 'firebase/firestore';
 import { useToast } from '@/hooks/use-toast';
+import { useUser } from '@/context/UserContext';
+import { db } from '@/lib/db';
 import { type User } from '@/lib/types';
-import { useAuth } from '@/hooks/use-auth';
+
 
 export default function SignupPage() {
   const router = useRouter();
   const { toast } = useToast();
-  const { user, loading } = useAuth();
+  const { user, login } = useUser();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -31,59 +30,41 @@ export default function SignupPage() {
     e.preventDefault();
     setIsSubmitting(true);
     try {
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const firebaseUser = userCredential.user;
-
-      await updateProfile(firebaseUser, { displayName: name });
-
-      const userRef = doc(db, 'users', firebaseUser.uid);
-      const userSnap = await getDoc(userRef);
-
-      // This should always be true for a new user, but is a good safeguard.
-      if (!userSnap.exists()) {
-          const newUser: User = {
-              uid: firebaseUser.uid,
-              name: name,
-              email: email,
-              balance: 50, // Sign-up bonus
-              loginStreak: 1,
-              lastLoginBonus: Timestamp.now(),
-              avatarUrl: '',
-          };
-          await setDoc(userRef, newUser);
-
-          // Add bonus transaction
-          await addDoc(collection(db, 'transactions'), {
-            uid: firebaseUser.uid,
-            amount: 50,
-            type: 'bonus',
-            status: 'success',
-            date: Timestamp.now(),
-            details: 'Sign-up bonus'
-          });
-
-           toast({
-            title: 'Account Created!',
-            description: "We've added ₹50 to your account as a bonus.",
-          });
+      const existingUser = db.getUserByEmail(email);
+      if (existingUser) {
+        throw new Error('An account with this email already exists.');
       }
 
-      const idToken = await firebaseUser.getIdToken();
-       // Create session cookie
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ idToken }),
+      const newUser: Omit<User, 'uid'> = {
+          name: name,
+          email: email,
+          password: password, // In a real app, this should be hashed
+          balance: 50, // Sign-up bonus
+          loginStreak: 1,
+          lastLoginBonus: new Date(),
+          avatarUrl: '',
+      };
+      
+      const createdUser = db.addUser(newUser);
+
+      // Add bonus transaction
+      db.addTransaction({
+        uid: createdUser.uid,
+        amount: 50,
+        type: 'bonus',
+        status: 'success',
+        date: new Date(),
+        details: 'Sign-up bonus'
       });
 
-      if (!response.ok) {
-        throw new Error('Failed to create session after signup');
-      }
+      login(createdUser);
 
-      // Let AuthProvider handle redirect
-      // router.push('/dashboard'); 
+      toast({
+        title: 'Account Created!',
+        description: "We've added ₹50 to your account as a bonus.",
+      });
+
+      router.push('/dashboard'); 
 
     } catch (error: any) {
       console.error(error);
@@ -98,12 +79,12 @@ export default function SignupPage() {
   };
 
   useEffect(() => {
-    if (!loading && user) {
+    if (user) {
       router.push('/dashboard');
     }
-  }, [user, loading, router]);
+  }, [user, router]);
 
-  if (loading || user) {
+  if (user) {
     return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
   }
 

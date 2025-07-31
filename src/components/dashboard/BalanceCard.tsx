@@ -2,12 +2,12 @@
 "use client";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { useAuth } from "@/hooks/use-auth";
+import { useUser } from "@/context/UserContext";
 import { Wallet } from "lucide-react";
 
 export default function BalanceCard() {
-    const { appUser } = useAuth();
-    const balance = appUser?.balance ?? 0;
+    const { user } = useUser();
+    const balance = user?.balance ?? 0;
 
     return (
         <Card className="col-span-4 shadow-lg bg-gradient-to-br from-primary/80 to-primary text-primary-foreground">

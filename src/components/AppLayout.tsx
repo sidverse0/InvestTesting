@@ -10,47 +10,36 @@ import {
   ArrowUpFromLine,
   History,
   User as UserIcon,
-  ShieldCheck,
   Home,
 } from "lucide-react";
-import { useAuth } from "@/hooks/use-auth";
+import { useUser } from "@/context/UserContext";
 import { cn } from "@/lib/utils";
 
-const regularNavItems = [
+const navItems = [
   { href: "/dashboard", icon: Home, label: "Home" },
   { href: "/deposit", icon: ArrowDownToLine, label: "Deposit" },
   { href: "/withdraw", icon: ArrowUpFromLine, label: "Withdraw" },
   { href: "/profile", icon: UserIcon, label: "Profile" },
 ];
 
-const adminNavItem = { href: "/admin", icon: ShieldCheck, label: "Admin" };
-
-const adminMobileNavItems = [
-  { href: "/dashboard", icon: Home, label: "Home" },
-  { href: "/transactions", icon: History, label: "Transactions" },
-  { href: "/profile", icon: UserIcon, label: "Profile" },
-  adminNavItem,
-];
-
-
-export default function AppLayout({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const { user } = useAuth();
-  
-  const isAdmin = user?.email === process.env.NEXT_PUBLIC_ADMIN_EMAIL;
-
-  const desktopNavItems = [
+const desktopNavItems = [
     { href: "/dashboard", icon: LayoutDashboard, label: "Home" },
     { href: "/deposit", icon: ArrowDownToLine, label: "Deposit" },
     { href: "/withdraw", icon: ArrowUpFromLine, label: "Withdraw" },
     { href: "/transactions", icon: History, label: "Transactions" },
     { href: "/profile", icon: UserIcon, label: "Profile" },
-    ...(isAdmin ? [adminNavItem] : [])
-  ];
+];
 
-  const mobileNavItems = isAdmin ? adminMobileNavItems : regularNavItems;
-  const mobileNavLayout = isAdmin ? 'grid-flow-col auto-cols-fr' : 'grid-cols-4';
 
+export default function AppLayout({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const { user } = useUser();
+  
+  if (!user) {
+    // This can be a loading spinner or a redirect component
+    return <div className="flex h-screen items-center justify-center">Loading or redirecting...</div>;
+  }
+  
   const sidebarContent = (
     <nav className="grid items-start px-4 text-sm font-medium">
       {desktopNavItems.map((item) => (
@@ -93,8 +82,8 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         
         {/* Mobile Bottom Navigation */}
         <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-card border-t p-2 z-10">
-            <div className={`grid ${mobileNavLayout} gap-1`}>
-                {mobileNavItems.map(item => {
+            <div className="grid grid-cols-4 gap-1">
+                {navItems.map(item => {
                      const isActive = pathname.startsWith(item.href);
                      return (
                         <Link key={item.label} href={item.href} className="flex flex-col items-center justify-center text-center p-1 rounded-lg">

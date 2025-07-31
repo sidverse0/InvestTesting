@@ -3,40 +3,29 @@
 
 import AppLayout from "@/components/AppLayout";
 import InvestmentList from "@/components/profile/InvestmentList";
-import { useAuth } from "@/hooks/use-auth";
-import { db } from "@/lib/firebase";
+import { useUser } from "@/context/UserContext";
+import { db } from "@/lib/db";
 import { Transaction } from "@/lib/types";
-import { collection, onSnapshot, query, where, orderBy } from "firebase/firestore";
-import { useEffect, useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useMemo } from "react";
 
 export default function InvestmentsPage() {
-    const { user } = useAuth();
-    const [investments, setInvestments] = useState<Transaction[]>([]);
-
-    useEffect(() => {
-        if (!user) return;
-
-        const investQuery = query(
-            collection(db, "transactions"),
-            where("uid", "==", user.uid),
-            where("type", "==", "investment"),
-            orderBy("date", "desc")
-        );
-
-        const unsubscribe = onSnapshot(investQuery, (querySnapshot) => {
-            const userInvestments: Transaction[] = [];
-            querySnapshot.forEach((doc) => {
-                userInvestments.push({ id: doc.id, ...doc.data() } as Transaction);
-            });
-            setInvestments(userInvestments);
-        });
-
-
-        return () => {
-            unsubscribe();
-        };
+    const { user } = useUser();
+    
+    const investments = useMemo(() => {
+        if (!user) return [];
+        return db.getTransactionsByUserId(user.uid).filter(tx => tx.type === 'investment');
     }, [user]);
+
+    if (!user) {
+        return (
+             <AppLayout>
+                <div className="flex-1 flex items-center justify-center">
+                    <p>Please log in to view your investments.</p>
+                </div>
+            </AppLayout>
+        )
+    }
 
     const activeInvestments = investments.filter(inv => inv.status === 'success' || inv.status === 'pending');
     const completedInvestments = investments.filter(inv => inv.status === 'completed');

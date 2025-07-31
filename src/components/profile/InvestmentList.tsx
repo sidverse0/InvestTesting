@@ -3,7 +3,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { type Transaction } from "@/lib/types";
-import { DUMMY_PLANS } from "@/lib/constants";
+import { db } from "@/lib/db";
 import { Progress } from "../ui/progress";
 import { formatDistanceToNow } from "date-fns";
 import { Banknote, CheckCheck } from "lucide-react";
@@ -13,6 +13,7 @@ type InvestmentListProps = {
 }
 
 export default function InvestmentList({ investments }: InvestmentListProps) {
+    const allPlans = db.getPlans();
     return (
         <>
             {investments.length === 0 ? (
@@ -22,10 +23,10 @@ export default function InvestmentList({ investments }: InvestmentListProps) {
             ) : (
                 <div className="space-y-4">
                     {investments.map(inv => {
-                         const plan = DUMMY_PLANS.find(p => p.id === inv.planId);
+                         const plan = allPlans.find(p => p.id === inv.planId);
                          if (!plan) return null;
 
-                         const investmentDate = inv.date.toDate();
+                         const investmentDate = inv.date;
                          const endDate = new Date(investmentDate.getTime() + plan.duration * 24 * 60 * 60 * 1000);
                          const now = new Date();
                          const isCompleted = inv.status === 'completed' || now >= endDate;

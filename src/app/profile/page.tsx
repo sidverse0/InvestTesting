@@ -3,36 +3,24 @@
 
 import AppLayout from "@/components/AppLayout";
 import ProfileInfo from "@/components/profile/ProfileInfo";
-import { useAuth } from "@/hooks/use-auth";
-import { auth } from "@/lib/firebase";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { LogOut, History, Briefcase } from "lucide-react";
-import { signOut } from "firebase/auth";
 import { useToast } from "@/hooks/use-toast";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useUser } from "@/context/UserContext";
 
 
 export default function ProfilePage() {
-    const { appUser } = useAuth();
+    const { user, logout } = useUser();
     const { toast } = useToast();
     const router = useRouter();
 
     const handleLogout = async () => {
-        try {
-          await signOut(auth);
-          // Make sure to remove session cookie on logout
-          const response = await fetch('/api/auth/logout', { method: 'POST' });
-          if(response.ok) {
-              toast({ title: "Logged out successfully" });
-              router.push('/');
-          } else {
-              throw new Error('Failed to clear session');
-          }
-        } catch (error: any) {
-          toast({ title: "Logout failed", description: error.message, variant: "destructive" });
-        }
+        logout();
+        toast({ title: "Logged out successfully" });
+        router.push('/');
     };
 
     return (
@@ -42,7 +30,7 @@ export default function ProfilePage() {
                     className="grid gap-8"
                 >
                    <div>
-                        <ProfileInfo user={appUser} />
+                        <ProfileInfo user={user} />
                    </div>
                    
                    <div>

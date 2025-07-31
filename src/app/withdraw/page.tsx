@@ -10,9 +10,9 @@ import { Info, Loader2, X, Wallet, User, Landmark } from "lucide-react";
 import { useTransition, useState } from "react";
 import { submitWithdrawal } from "../actions";
 import { useRouter } from "next/navigation";
-import { useAuth } from "@/hooks/use-auth";
 import Link from "next/link";
 import { Card, CardContent } from "@/components/ui/card";
+import { useUser } from "@/context/UserContext";
 
 export default function WithdrawPage() {
     const { toast } = useToast();
@@ -21,8 +21,17 @@ export default function WithdrawPage() {
     const [name, setName] = useState("");
     const [bankDetails, setBankDetails] = useState("");
     const [amount, setAmount] = useState("");
-    const { user, appUser } = useAuth();
+    const { user } = useUser();
 
+    if (!user) {
+         return (
+             <AppLayout>
+                <div className="flex-1 flex items-center justify-center">
+                    <p>Please log in to withdraw funds.</p>
+                </div>
+            </AppLayout>
+        )
+    }
 
     const handleWithdraw = (e: React.FormEvent) => {
         e.preventDefault();
@@ -43,7 +52,7 @@ export default function WithdrawPage() {
             return;
         }
 
-        if (appUser && appUser.balance < Number(amount)) {
+        if (user && user.balance < Number(amount)) {
             toast({
                 title: "Insufficient Balance",
                 description: "You cannot withdraw more than your available balance.",
@@ -53,7 +62,7 @@ export default function WithdrawPage() {
         }
 
         startTransition(async () => {
-            const result = await submitWithdrawal(user, { name, bankDetails, amount: Number(amount) });
+            const result = await submitWithdrawal(user.email, { name, bankDetails, amount: Number(amount) });
             if (result.success) {
                 router.push("/withdraw/success");
             } else {
@@ -88,7 +97,7 @@ export default function WithdrawPage() {
                         <div>
                             <p className="text-sm font-medium text-primary">Available Balance</p>
                             <p className="text-2xl font-bold font-headline text-primary">
-                                 ₹{appUser?.balance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) ?? '0.00'}
+                                 ₹{user?.balance.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) ?? '0.00'}
                             </p>
                         </div>
                         <Wallet className="h-8 w-8 text-primary/70"/>
@@ -120,7 +129,7 @@ export default function WithdrawPage() {
                             <Info className="h-4 w-4 text-accent-foreground" />
                             <AlertTitle className="text-accent-foreground font-semibold">Processing Time</AlertTitle>
                             <AlertDescription className="text-accent-foreground/80">
-                                Withdrawals are processed within 24 hours.
+                                Withdrawals are processed by admin via Telegram.
                             </AlertDescription>
                         </Alert>
                         <Button type="submit" className="w-full font-bold" size="lg" disabled={isPending}>

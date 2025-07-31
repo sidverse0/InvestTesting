@@ -8,8 +8,22 @@ import AppLayout from "@/components/AppLayout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { submitDeposit } from "../actions";
+import { useUser } from "@/context/UserContext";
 
 export default function DepositPage() {
+    const { user } = useUser();
+
+    if (!user) {
+        return (
+             <AppLayout>
+                <div className="flex-1 flex items-center justify-center">
+                    <p>Please log in to deposit funds.</p>
+                </div>
+            </AppLayout>
+        )
+    }
+    
+    const submitDepositWithUser = submitDeposit.bind(null, user.email);
 
     return (
         <AppLayout>
@@ -42,7 +56,7 @@ export default function DepositPage() {
                     <p className="font-semibold text-center text-lg mb-8">investflow@upi</p>
                 </div>
                 
-                <form action={submitDeposit} className="space-y-6 mt-auto">
+                <form action={submitDepositWithUser} className="space-y-6 mt-auto">
                     <div className="relative">
                         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                            <Landmark className="h-5 w-5 text-muted-foreground" />
