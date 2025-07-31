@@ -11,6 +11,16 @@ interface Database {
   plans: InvestmentPlan[];
 }
 
+// Add an admin user to the database initialization.
+const ADMIN_USER: User = {
+    uid: 'admin-user-001',
+    name: 'Admin',
+    email: 'admin@investflow.com',
+    password: 'admin123',
+    balance: 0,
+    loginStreak: 1,
+};
+
 class InMemoryDB {
   private db: Database;
   private static instance: InMemoryDB;
@@ -21,8 +31,9 @@ class InMemoryDB {
       transactions: [],
       plans: [...DUMMY_PLANS],
     };
-    // Initialize with a dummy user for easy testing
+    // Initialize with a dummy user and an admin user for easy testing
     this.db.users.push(DUMMY_USER);
+    this.db.users.push(ADMIN_USER);
     // Initialize with some transactions for the dummy user
     this.db.transactions.push(...DUMMY_TRANSACTIONS.map((tx, index) => ({
       ...tx,
