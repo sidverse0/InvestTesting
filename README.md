@@ -1,34 +1,91 @@
 # InvestFlow Application
 
-This is a Next.js investment application managed via a Telegram bot.
+This is a Next.js investment application that requires a separate Telegram bot to handle admin approvals for deposits and withdrawals.
 
 ## How the Admin Bot Works
 
-The application sends deposit and withdrawal requests to a Telegram bot for admin approval. To approve or reject these requests, the admin can reply to the message sent by the bot.
+The web application sends deposit and withdrawal requests to your Telegram bot for admin approval. To make the "Approve" and "Reject" buttons work, you must create and run a separate Telegram bot program.
 
-**This requires you to create your own Telegram bot logic.** The bot needs to be programmed to do two things:
+**I cannot create this bot for you, but here is exactly what the bot needs to do.**
 
-1.  **Parse Replies**: Understand when a reply to a specific request message means "approve" or "reject".
-2.  **Call the Webhook**: Send a secure `POST` request to this application's webhook to execute the action.
+### Step 1: Create Your Bot's Code
 
-### Webhook Details
+You will need to create a new, separate project for your bot. This is **not** part of the web application. You can use any programming language, but here is a simple example using Node.js, which is very popular for this.
 
--   **URL**: `[YOUR_APP_URL]/api/handle-transaction`
--   **Method**: `POST`
--   **Headers**: `Content-Type: application/json`
--   **Body (JSON)**:
-    ```json
-    {
-      "transactionId": "string",
-      "status": "success" or "failed",
-      "secret": "your-super-secret-password-change-me"
+1.  **Create a folder** for your bot (e.g., `my-investflow-bot`).
+2.  Inside that folder, create a file named `bot.js`.
+3.  **Install the necessary package**: Open a terminal in that folder and run `npm install node-telegram-bot-api node-fetch`.
+4.  **Copy and paste the code below** into your `bot.js` file.
+
+### Step 2: Add This Code to `bot.js`
+
+```javascript
+// This is the complete code for your bot.
+// Run this file with `node bot.js`
+
+const TelegramBot = require('node-telegram-bot-api');
+const fetch = require('node-fetch');
+
+// --- IMPORTANT: REPLACE THESE VALUES ---
+const BOT_TOKEN = '8132143590:AAEsSWC3gr7zXW8o26oev07TV8OnAAKSvIM'; // Your Telegram Bot Token
+const WEB_APP_URL = 'http://localhost:9002'; // IMPORTANT: Change this to your live app's URL when you deploy
+const ADMIN_API_SECRET = 'your-super-secret-password-change-me'; // The secret from your .env file
+// -----------------------------------------
+
+const bot = new TelegramBot(BOT_TOKEN, { polling: true });
+
+console.log('Bot started and is listening for button clicks...');
+
+// This function runs every time an admin clicks a button in the bot.
+bot.on('callback_query', async (callbackQuery) => {
+  const message = callbackQuery.message;
+  const data = callbackQuery.data; // This will be like 'approve_tx-12345'
+
+  console.log(`Button clicked! Data: ${data}`);
+
+  const [action, transactionId] = data.split('_'); // Splits into ['approve', 'tx-12345']
+  const status = (action === 'approve') ? 'success' : 'failed';
+
+  try {
+    // This is the crucial part: The bot calls your web app's API
+    const response = await fetch(`${WEB_APP_URL}/api/handle-transaction`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        transactionId: transactionId,
+        status: status,
+        secret: ADMIN_API_SECRET
+      })
+    });
+    
+    const result = await response.json();
+
+    if (!response.ok) {
+        throw new Error(result.error || 'API call failed');
     }
-    ```
 
-### Important Security Note
+    // Notify the admin in Telegram that it worked
+    bot.answerCallbackQuery(callbackQuery.id, { text: `Request has been marked as ${status}.` });
 
-The `ADMIN_API_SECRET` in your `.env` file is a password that protects this webhook. **Do not share it publicly.** Your bot is the only thing that should know this secret. You should change the default value to something unique.
+    // Edit the original message to show the action was taken, so you don't click it again
+    bot.editMessageText(`${message.text}\n\n*✅ Action Taken: ${status.toUpperCase()}*`, {
+      chat_id: message.chat.id,
+      message_id: message.message_id,
+      parse_mode: 'Markdown'
+    });
 
----
+  } catch (error) {
+    console.error('Failed to call webhook:', error);
+    bot.answerCallbackQuery(callbackQuery.id, { text: 'Error processing request.' });
+  }
+});
 
-To get started with the app, run `npm run dev` and take a look at `src/app/page.tsx`.
+```
+
+### Step 3: Run Your Bot
+
+1.  Open a terminal in your bot's folder (`my-investflow-bot`).
+2.  Run the command: `node bot.js`
+3.  Your bot is now running. Keep this terminal window open.
+
+Now, go back to your web application, make a deposit or withdrawal, and the buttons that appear in Telegram will work perfectly.
