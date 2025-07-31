@@ -1,15 +1,12 @@
 
 "use client"
 
-import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import { type Transaction } from "@/lib/types";
 import { format } from "date-fns";
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
-  Landmark,
   Gift,
   CheckCircle2,
   XCircle,
@@ -17,11 +14,9 @@ import {
   TrendingUp,
   Trophy
 } from "lucide-react";
-import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
 
 type TransactionHistoryProps = {
   transactions: Transaction[];
-  showFilters?: boolean;
 };
 
 const transactionIcons: { [key: string]: React.ReactNode } = {
@@ -65,44 +60,23 @@ function TransactionDetails({ tx }: { tx: Transaction }) {
     );
 }
 
-export default function TransactionHistory({ transactions, showFilters = false }: TransactionHistoryProps) {
-    const [filter, setFilter] = useState("all");
-
-    const filteredTransactions = transactions.filter(t => {
-        if (filter === "all") return true;
-        if (filter === "pending") return t.status === "pending";
-        if (filter === "completed") return t.status === "success" || t.status === "failed" || t.status === "completed";
-        return t.type === filter;
-    }).sort((a, b) => b.date.getTime() - a.date.getTime());
+export default function TransactionHistory({ transactions }: TransactionHistoryProps) {
+    const sortedTransactions = transactions.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
     const isDebit = (type: string) => ['withdraw', 'investment'].includes(type);
 
   return (
     <Card>
-      <CardHeader className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div>
-            <CardTitle className="font-headline">Recent Transactions</CardTitle>
-            <CardDescription>An overview of your recent financial activity.</CardDescription>
-        </div>
-        {showFilters && (
-            <Tabs value={filter} onValueChange={setFilter}>
-                <TabsList className="grid grid-cols-3 sm:grid-cols-6 h-auto w-full sm:w-auto">
-                    <TabsTrigger value="all">All</TabsTrigger>
-                    <TabsTrigger value="deposit">Deposits</TabsTrigger>
-                    <TabsTrigger value="withdraw">Withdrawals</TabsTrigger>
-                    <TabsTrigger value="investment">Investments</TabsTrigger>
-                    <TabsTrigger value="return">Returns</TabsTrigger>
-                    <TabsTrigger value="pending">Pending</TabsTrigger>
-                </TabsList>
-            </Tabs>
-        )}
+      <CardHeader>
+        <CardTitle className="font-headline">Recent Transactions</CardTitle>
+        <CardDescription>An overview of your recent financial activity.</CardDescription>
       </CardHeader>
       <CardContent>
         <div className="space-y-2">
-          {filteredTransactions.length === 0 ? (
+          {sortedTransactions.length === 0 ? (
              <div className="text-center p-8 text-muted-foreground border-2 border-dashed rounded-lg">No transactions found.</div>
           ) : (
-            filteredTransactions.map((tx) => (
+            sortedTransactions.map((tx) => (
               <div key={tx.id} className="flex items-center p-3 rounded-lg hover:bg-muted/50 transition-colors">
                 <div className={`flex justify-center items-center h-10 w-10 rounded-full ${isDebit(tx.type) ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}`}>
                     {transactionIcons[tx.type]}
@@ -115,7 +89,7 @@ export default function TransactionHistory({ transactions, showFilters = false }
                        {tx.status}
                      </span>
                      <span>•</span>
-                     <span>{format(tx.date, "PPp")}</span>
+                     <span>{format(new Date(tx.date), "PPp")}</span>
                   </div>
                 </div>
                 <div className={`text-right font-semibold ${isDebit(tx.type) ? 'text-red-600' : 'text-green-600'}`}>

@@ -31,7 +31,7 @@ export default function TransactionsPage() {
                     </p>
                 </div>
                 <div>
-                    <TransactionHistory transactions={transactions} showFilters={true} />
+                    <TransactionHistory transactions={transactions} />
                 </div>
             </div>
         </AppLayout>
