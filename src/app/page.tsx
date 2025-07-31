@@ -7,12 +7,11 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { CircleDollarSign, Info, Loader2 } from 'lucide-react';
+import { CircleDollarSign, Loader2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useToast } from '@/hooks/use-toast';
 import { useUser } from '@/context/UserContext';
 import { db } from '@/lib/db';
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -77,14 +76,6 @@ export default function LoginPage() {
               <Label htmlFor="password">Password</Label>
               <Input id="password" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
             </div>
-             <Alert variant="default" className="bg-accent/20 border-accent/30 text-accent-foreground">
-                <Info className="h-4 w-4 text-accent-foreground" />
-                <AlertDescription className="text-xs">
-                    Use <strong className="font-mono">satoshi@gmx.com</strong> with pw <strong className="font-mono">password123</strong> to log in as a user.
-                    <br/>
-                    Use <strong className="font-mono">admin@investflow.com</strong> with pw <strong className="font-mono">admin123</strong> to log in as admin.
-                </AlertDescription>
-            </Alert>
             <Button type="submit" className="w-full font-bold" size="lg" disabled={isSubmitting}>
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
               Login

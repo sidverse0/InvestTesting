@@ -1,5 +1,5 @@
 
-import { DUMMY_PLANS, DUMMY_TRANSACTIONS, DUMMY_USER } from './constants';
+import { DUMMY_PLANS, DUMMY_TRANSACTIONS } from './constants';
 import { type InvestmentPlan, type Transaction, type User } from './types';
 
 // This is a simple in-memory database for demonstration purposes.
@@ -31,15 +31,8 @@ class InMemoryDB {
       transactions: [],
       plans: [...DUMMY_PLANS],
     };
-    // Initialize with a dummy user and an admin user for easy testing
-    this.db.users.push(DUMMY_USER);
+    // Initialize with an admin user for easy testing
     this.db.users.push(ADMIN_USER);
-    // Initialize with some transactions for the dummy user
-    this.db.transactions.push(...DUMMY_TRANSACTIONS.map((tx, index) => ({
-      ...tx,
-      uid: DUMMY_USER.uid,
-      id: `tx-${index + 1}`
-    })));
   }
 
   public static getInstance(): InMemoryDB {
