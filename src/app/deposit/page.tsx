@@ -22,8 +22,6 @@ export default function DepositPage() {
             </AppLayout>
         )
     }
-    
-    const submitDepositWithUser = submitDeposit.bind(null, user.email);
 
     return (
         <AppLayout>
@@ -56,7 +54,8 @@ export default function DepositPage() {
                     <p className="font-semibold text-center text-lg mb-8">investflow@upi</p>
                 </div>
                 
-                <form action={submitDepositWithUser} className="space-y-6 mt-auto">
+                <form action={submitDeposit} className="space-y-6 mt-auto">
+                    <input type="hidden" name="userEmail" value={user.email} />
                     <div className="relative">
                         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
                            <Landmark className="h-5 w-5 text-muted-foreground" />

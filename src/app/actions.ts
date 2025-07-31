@@ -6,16 +6,18 @@ import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { sendTelegramMessage } from "@/lib/telegram";
 
-export async function submitDeposit(formData: FormData, userEmail: string) {
+export async function submitDeposit(formData: FormData) {
     const rawFormData = {
         amount: formData.get('amount'),
         utr: formData.get('utr'),
+        userEmail: formData.get('userEmail'),
     };
     
     const amount = Number(rawFormData.amount);
     const utr = rawFormData.utr as string;
+    const userEmail = rawFormData.userEmail as string;
 
-    if (!amount || amount <= 0 || !utr || isNaN(amount)) {
+    if (!amount || amount <= 0 || !utr || isNaN(amount) || !userEmail) {
         return redirect('/deposit?error=Invalid input');
     }
 
@@ -54,6 +56,7 @@ Transaction ID: \`${transaction.id}\`
     }
     
     revalidatePath('/transactions');
+    revalidatePath('/dashboard');
     redirect('/deposit/success');
 }
 
