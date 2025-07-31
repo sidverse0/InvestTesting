@@ -49,8 +49,17 @@ export async function submitDeposit(formData: FormData) {
 
 Please approve or reject this deposit request.
         `;
+        
+        const keyboard = {
+            inline_keyboard: [
+                [
+                    { text: "✅ Approve", callback_data: `approve_${transaction.id}` },
+                    { text: "❌ Reject", callback_data: `reject_${transaction.id}` }
+                ]
+            ]
+        };
 
-        await sendTelegramMessage(message);
+        await sendTelegramMessage(message, keyboard);
 
     } catch (error) {
         console.error("Error submitting deposit:", error);
@@ -103,8 +112,17 @@ export async function submitWithdrawal(userEmail: string, formData: { name: stri
 
 Please process this withdrawal request.
         `;
+        
+        const keyboard = {
+            inline_keyboard: [
+                [
+                    { text: "✅ Approve", callback_data: `approve_${transaction.id}` },
+                    { text: "❌ Reject", callback_data: `reject_${transaction.id}` }
+                ]
+            ]
+        };
 
-        await sendTelegramMessage(message);
+        await sendTelegramMessage(message, keyboard);
 
         revalidatePath('/transactions');
         revalidatePath('/dashboard');
@@ -114,7 +132,10 @@ Please process this withdrawal request.
     } catch (error: any) {
         console.error("Error submitting withdrawal:", error);
         // Refund if any error occurred after deduction
-        db.updateUser(user.uid, { balance: user.balance + formData.amount });
+        if (user) {
+            const latestUser = db.getUserById(user.uid);
+            if(latestUser) db.updateUser(user.uid, { balance: latestUser.balance + formData.amount });
+        }
         return { success: false, error: error.message || "Failed to submit withdrawal request." };
     }
 }
@@ -207,12 +228,11 @@ export async function processDailyReturns() {
             const plan = db.getPlans().find(p => p.id === investment.planId);
             if (!plan) continue;
 
-            const investmentDate = investment.date;
-            const now = new Date();
+            const investmentDate = new Date(investment.date);
             const endDate = new Date(investmentDate.getTime() + plan.duration * 24 * 60 * 60 * 1000);
 
             // Mark as completed if duration is over
-            if (now >= endDate) {
+            if (new Date() >= endDate) {
                 if (investment.status !== 'completed') {
                     db.updateTransaction(investment.id, { status: 'completed' });
                 }

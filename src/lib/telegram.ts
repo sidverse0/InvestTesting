@@ -1,5 +1,5 @@
 
-export async function sendTelegramMessage(text: string) {
+export async function sendTelegramMessage(text: string, reply_markup?: any) {
   const botToken = process.env.TELEGRAM_BOT_TOKEN;
   const chatId = process.env.TELEGRAM_CHAT_ID;
 
@@ -11,17 +11,23 @@ export async function sendTelegramMessage(text: string) {
 
   const url = `https://api.telegram.org/bot${botToken}/sendMessage`;
 
+  const body: { [key: string]: any } = {
+      chat_id: chatId,
+      text: text,
+      parse_mode: "Markdown",
+  };
+
+  if (reply_markup) {
+      body.reply_markup = reply_markup;
+  }
+
   try {
     const response = await fetch(url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text: text,
-        parse_mode: "Markdown",
-      }),
+      body: JSON.stringify(body),
     });
 
     const result = await response.json();
