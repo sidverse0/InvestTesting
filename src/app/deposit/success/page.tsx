@@ -16,8 +16,8 @@ export default function DepositSuccessPage() {
                 >
                     <Card className="text-center">
                         <CardContent className="p-8">
-                            <div>
-                                <CheckCircle2 className="h-24 w-24 text-green-500 mx-auto" />
+                            <div className="flex justify-center">
+                                <CheckCircle2 className="h-24 w-24 text-green-500 animate-pulse" />
                             </div>
 
                             <h1 className="font-headline text-2xl font-bold mt-6">
