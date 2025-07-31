@@ -6,8 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CheckCircle2, Briefcase, Home } from "lucide-react";
 import Link from "next/link";
+import { useEffect } from "react";
 
 export default function InvestmentSuccessPage() {
+     useEffect(() => {
+        const audio = new Audio('/success-sound.mp3');
+        audio.play().catch(e => console.error("Audio play failed:", e));
+    }, []);
+
     return (
         <AppLayout>
             <div className="flex-1 flex items-center justify-center p-4">
@@ -17,7 +23,7 @@ export default function InvestmentSuccessPage() {
                     <Card className="text-center">
                         <CardContent className="p-8">
                             <div>
-                                <CheckCircle2 className="h-24 w-24 text-green-500 mx-auto" />
+                                <CheckCircle2 className="h-24 w-24 text-green-500 mx-auto animate-pulse" />
                             </div>
 
                             <h1 className="font-headline text-2xl font-bold mt-6">

@@ -6,8 +6,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { CheckCircle2 } from "lucide-react";
 import Link from "next/link";
+import { useEffect } from "react";
 
 export default function DepositSuccessPage() {
+    useEffect(() => {
+        const audio = new Audio('/success-sound.mp3');
+        audio.play().catch(e => console.error("Audio play failed:", e));
+    }, []);
+
     return (
         <AppLayout>
             <div className="flex-1 flex items-center justify-center p-4">
