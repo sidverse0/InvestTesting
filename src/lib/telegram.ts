@@ -18,7 +18,7 @@ export async function sendTelegramMessage(text: string, reply_markup?: any) {
   };
 
   if (reply_markup) {
-      body.reply_markup = reply_markup;
+      body.reply_markup = JSON.stringify(reply_markup);
   }
 
   try {
