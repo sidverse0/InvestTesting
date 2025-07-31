@@ -8,22 +8,25 @@ import {
   LayoutDashboard,
   ArrowDownToLine,
   ArrowUpFromLine,
-  History,
   User as UserIcon,
   Home,
-  ShieldCheck,
   Briefcase,
+  History
 } from "lucide-react";
 import { useUser } from "@/context/UserContext";
 import { cn } from "@/lib/utils";
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { Badge } from "./ui/badge";
+import { useLiveUpdates } from "@/hooks/use-live-updates";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { user, loading } = useUser();
   const router = useRouter();
+
+  // Start polling for user updates when the layout is rendered for a logged-in user
+  useLiveUpdates();
 
   const isAdmin = user?.email === process.env.NEXT_PUBLIC_ADMIN_EMAIL;
 
@@ -99,7 +102,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </main>
         
         {/* Mobile Bottom Navigation */}
-        {!isAdmin && <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-card border-t p-2 z-10">
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-card border-t p-2 z-10">
             <div className="grid grid-cols-4 gap-1">
                 {userNavItems.map(item => {
                      const isActive = pathname.startsWith(item.href);
@@ -114,23 +117,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                      )
                 })}
             </div>
-        </nav>}
-         {isAdmin && <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-card border-t p-2 z-10">
-            <div className="grid grid-cols-4 gap-1">
-                {navItems.map(item => {
-                     const isActive = pathname.startsWith(item.href);
-                     return (
-                        <Link key={item.label} href={item.href} className="flex flex-col items-center justify-center text-center p-1 rounded-lg">
-                           <div className="relative flex flex-col items-center">
-                                <item.icon className={cn("h-6 w-6 mb-1 transition-colors", isActive ? "text-primary" : "text-muted-foreground")}/>
-                                {isActive && <div className="h-1 w-1 rounded-full bg-primary absolute -bottom-1" />}
-                           </div>
-                            <span className={cn("text-xs font-medium transition-colors", isActive ? "text-primary" : "text-muted-foreground")}>{item.label}</span>
-                        </Link>
-                     )
-                })}
-            </div>
-        </nav>}
+        </nav>
       </div>
     </div>
   );

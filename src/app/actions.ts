@@ -25,7 +25,7 @@ export async function submitDeposit(formData: FormData, userEmail: string) {
     }
 
     try {
-        db.addTransaction({
+        const transaction = db.addTransaction({
             uid: user.uid,
             amount: amount,
             utr: utr,
@@ -43,6 +43,7 @@ export async function submitDeposit(formData: FormData, userEmail: string) {
 *UTR:* \`${utr}\`
 -------------------------
 An admin needs to verify and approve this request.
+Transaction ID: \`${transaction.id}\`
         `;
 
         await sendTelegramMessage(message);
@@ -72,7 +73,7 @@ export async function submitWithdrawal(userEmail: string, formData: { name: stri
         db.updateUser(user.uid, { balance: user.balance - formData.amount });
 
         // Create pending withdrawal transaction
-        db.addTransaction({
+        const transaction = db.addTransaction({
             uid: user.uid,
             amount: formData.amount,
             type: 'withdraw',
@@ -94,6 +95,7 @@ export async function submitWithdrawal(userEmail: string, formData: { name: stri
 *Current Balance:* ₹${(user.balance - formData.amount).toLocaleString('en-IN')}
 -------------------------
 An admin needs to process this withdrawal.
+Transaction ID: \`${transaction.id}\`
         `;
 
         await sendTelegramMessage(message);
@@ -160,12 +162,14 @@ export async function handleTransaction(transactionId: string, newStatus: 'succe
     if (transaction.status !== 'pending') {
         throw new Error(`Transaction is already marked as ${transaction.status}`);
     }
+    
+    db.updateTransaction(transactionId, { status: newStatus });
 
     if (newStatus === 'success') {
         if (transaction.type === 'deposit') {
             db.updateUser(user.uid, { balance: user.balance + transaction.amount });
         }
-        // For withdrawals, balance is deducted at time of request, so no change on approval
+        // For successful withdrawals, balance is already deducted at time of request, so no change needed.
     } else if (newStatus === 'failed') {
         // If a deposit fails, nothing happens to the balance.
         // If a withdrawal fails, refund the amount to the user's balance.
@@ -174,12 +178,8 @@ export async function handleTransaction(transactionId: string, newStatus: 'succe
         }
     }
     
-    db.updateTransaction(transactionId, { status: newStatus });
-    
-    revalidatePath('/admin');
-    revalidatePath('/transactions');
-    revalidatePath('/dashboard');
-    revalidatePath('/profile');
+    // Revalidate all paths to ensure data is fresh across the app
+    revalidatePath('/', 'layout');
 
     return { success: true, message: `Transaction ${transactionId} has been marked as ${newStatus}.` };
 }
@@ -205,7 +205,9 @@ export async function processDailyReturns() {
 
             // Mark as completed if duration is over
             if (now >= endDate) {
-                db.updateTransaction(investment.id, { status: 'completed' });
+                if (investment.status !== 'completed') {
+                    db.updateTransaction(investment.id, { status: 'completed' });
+                }
                 continue;
             }
 
@@ -246,6 +248,6 @@ export async function processDailyReturns() {
     }
     
     console.log("Daily return processing finished.");
-    revalidatePath('/'); // Revalidate all paths
+    revalidatePath('/', 'layout'); 
     return { success: true };
 }
