@@ -36,13 +36,13 @@ export async function submitDeposit(formData: FormData, userEmail: string) {
         });
 
         const message = `
-        *New Deposit Request*
-        -------------------------
-        *User:* ${user.name} (${user.email})
-        *Amount:* ₹${amount.toLocaleString('en-IN')}
-        *UTR:* \`${utr}\`
-        -------------------------
-        An admin needs to verify and approve this request.
+*New Deposit Request*
+-------------------------
+*User:* ${user.name} (${user.email})
+*Amount:* ₹${amount.toLocaleString('en-IN')}
+*UTR:* \`${utr}\`
+-------------------------
+An admin needs to verify and approve this request.
         `;
 
         await sendTelegramMessage(message);
@@ -85,21 +85,22 @@ export async function submitWithdrawal(userEmail: string, formData: { name: stri
         });
 
         const message = `
-        *New Withdrawal Request*
-        -------------------------
-        *User:* ${user.name} (${user.email})
-        *Amount:* ₹${formData.amount.toLocaleString('en-IN')}
-        *To Account:* ${formData.name}
-        *Bank/UPI:* ${formData.bankDetails}
-        *Current Balance:* ₹${(user.balance - formData.amount).toLocaleString('en-IN')}
-        -------------------------
-        An admin needs to process this withdrawal.
+*New Withdrawal Request*
+-------------------------
+*User:* ${user.name} (${user.email})
+*Amount:* ₹${formData.amount.toLocaleString('en-IN')}
+*To Account:* ${formData.name}
+*Bank/UPI:* ${formData.bankDetails}
+*Current Balance:* ₹${(user.balance - formData.amount).toLocaleString('en-IN')}
+-------------------------
+An admin needs to process this withdrawal.
         `;
 
         await sendTelegramMessage(message);
 
         revalidatePath('/transactions');
         revalidatePath('/dashboard');
+        revalidatePath('/profile');
 
         return { success: true, error: null };
     } catch (error: any) {
@@ -141,4 +142,110 @@ export async function investInPlan(userEmail: string, planId: string, principal:
         console.error("Error investing in plan:", error);
         return { success: false, error: error.message || "Failed to invest in plan." };
     }
+}
+
+
+export async function handleTransaction(transactionId: string, newStatus: 'success' | 'failed') {
+    const transaction = db.getTransactionById(transactionId);
+    if (!transaction) {
+        throw new Error("Transaction not found");
+    }
+
+    const user = db.getUserById(transaction.uid);
+    if (!user) {
+        throw new Error("User associated with transaction not found");
+    }
+
+    // Prevent re-processing
+    if (transaction.status !== 'pending') {
+        throw new Error(`Transaction is already marked as ${transaction.status}`);
+    }
+
+    if (newStatus === 'success') {
+        if (transaction.type === 'deposit') {
+            db.updateUser(user.uid, { balance: user.balance + transaction.amount });
+        }
+        // For withdrawals, balance is deducted at time of request, so no change on approval
+    } else if (newStatus === 'failed') {
+        // If a deposit fails, nothing happens to the balance.
+        // If a withdrawal fails, refund the amount to the user's balance.
+        if (transaction.type === 'withdraw') {
+            db.updateUser(user.uid, { balance: user.balance + transaction.amount });
+        }
+    }
+    
+    db.updateTransaction(transactionId, { status: newStatus });
+    
+    revalidatePath('/admin');
+    revalidatePath('/transactions');
+    revalidatePath('/dashboard');
+    revalidatePath('/profile');
+
+    return { success: true, message: `Transaction ${transactionId} has been marked as ${newStatus}.` };
+}
+
+export async function processDailyReturns() {
+    console.log("Starting daily return processing...");
+    const allUsers = db.getUsers();
+    
+    for (const user of allUsers) {
+        const investments = db.getTransactionsByUserId(user.uid).filter(
+            tx => tx.type === 'investment' && tx.status === 'success'
+        );
+
+        let totalDailyReturn = 0;
+
+        for (const investment of investments) {
+            const plan = db.getPlans().find(p => p.id === investment.planId);
+            if (!plan) continue;
+
+            const investmentDate = investment.date;
+            const now = new Date();
+            const endDate = new Date(investmentDate.getTime() + plan.duration * 24 * 60 * 60 * 1000);
+
+            // Mark as completed if duration is over
+            if (now >= endDate) {
+                db.updateTransaction(investment.id, { status: 'completed' });
+                continue;
+            }
+
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            const lastReturn = investment.lastReturnDate ? new Date(investment.lastReturnDate) : null;
+            if (lastReturn) {
+                lastReturn.setHours(0, 0, 0, 0);
+            }
+            
+            if (!lastReturn || lastReturn.getTime() < today.getTime()) {
+                const dailyReturn = (plan.returns - plan.principal) / plan.duration;
+                totalDailyReturn += dailyReturn;
+
+                db.updateTransaction(investment.id, { lastReturnDate: new Date() });
+
+                db.addTransaction({
+                    uid: user.uid,
+                    amount: dailyReturn,
+                    type: 'return',
+                    status: 'success',
+                    date: new Date(),
+                    details: `Daily return from ${plan.name}`,
+                    planId: plan.id,
+                    planName: plan.name,
+                });
+            }
+        }
+
+        if (totalDailyReturn > 0) {
+            const currentUser = db.getUserById(user.uid); // refetch user
+            if(currentUser) {
+                db.updateUser(user.uid, { balance: currentUser.balance + totalDailyReturn });
+                console.log(`Credited ${totalDailyReturn.toFixed(2)} to ${user.name}`);
+            }
+        }
+    }
+    
+    console.log("Daily return processing finished.");
+    revalidatePath('/'); // Revalidate all paths
+    return { success: true };
 }

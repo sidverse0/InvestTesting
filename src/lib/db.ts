@@ -74,6 +74,19 @@ class InMemoryDB {
     return this.db.transactions;
   }
 
+  getTransactionById(id: string): Transaction | undefined {
+      return this.db.transactions.find(tx => tx.id === id);
+  }
+
+  updateTransaction(id: string, updates: Partial<Transaction>): Transaction | undefined {
+    const txIndex = this.db.transactions.findIndex(tx => tx.id === id);
+    if (txIndex > -1) {
+        this.db.transactions[txIndex] = { ...this.db.transactions[txIndex], ...updates };
+        return this.db.transactions[txIndex];
+    }
+    return undefined;
+  }
+
   getTransactionsByUserId(uid: string): Transaction[] {
     return this.db.transactions.filter(t => t.uid === uid);
   }

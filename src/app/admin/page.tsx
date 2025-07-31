@@ -1,143 +1,218 @@
-"use server";
 
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { db } from "@/lib/db";
-import { sendTelegramMessage } from "@/lib/telegram";
+'use client';
 
-export async function submitDeposit(formData: FormData, userEmail: string) {
-    const rawFormData = {
-        amount: formData.get('amount'),
-        utr: formData.get('utr'),
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useUser } from '@/context/UserContext';
+import { db } from '@/lib/db';
+import { type Transaction, type User as AppUser } from '@/lib/types';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
+import { format } from 'date-fns';
+import { handleTransaction, processDailyReturns } from '../actions';
+import { useToast } from '@/hooks/use-toast';
+import { Loader2, User, Users, Check, X, Clock } from 'lucide-react';
+import AppLayout from '@/components/AppLayout';
+
+export default function AdminPage() {
+    const { user: adminUser, loading: userLoading, logout } = useUser();
+    const router = useRouter();
+    const { toast } = useToast();
+    const [isProcessing, setIsProcessing] = useState(false);
+
+    const [transactions, setTransactions] = useState<Transaction[]>([]);
+    const [users, setUsers] = useState<AppUser[]>([]);
+
+    useEffect(() => {
+        if (!userLoading && (!adminUser || adminUser.email !== process.env.NEXT_PUBLIC_ADMIN_EMAIL)) {
+            router.push('/');
+        } else if (adminUser) {
+            // Fetch data on client side to ensure it's up-to-date after actions
+            setTransactions(db.getTransactions());
+            setUsers(db.getUsers());
+        }
+    }, [adminUser, userLoading, router]);
+
+    const handleAction = async (transactionId: string, newStatus: 'success' | 'failed') => {
+        setIsProcessing(true);
+        try {
+            await handleTransaction(transactionId, newStatus);
+            toast({
+                title: 'Success',
+                description: `Transaction has been marked as ${newStatus}.`,
+            });
+            // Re-fetch data
+            setTransactions(db.getTransactions());
+        } catch (error: any) {
+            toast({
+                title: 'Error',
+                description: error.message,
+                variant: 'destructive',
+            });
+        } finally {
+            setIsProcessing(false);
+        }
     };
     
-    const amount = Number(rawFormData.amount);
-    const utr = rawFormData.utr as string;
-
-    if (!amount || amount <= 0 || !utr || isNaN(amount)) {
-        return redirect('/deposit?error=Invalid input');
+    const handleDailyReturns = async () => {
+         setIsProcessing(true);
+         try {
+             await processDailyReturns();
+             toast({
+                title: 'Success',
+                description: `Daily returns processed.`,
+            });
+             setTransactions(db.getTransactions());
+             setUsers(db.getUsers());
+         } catch(error: any) {
+             toast({
+                title: 'Error',
+                description: "Failed to process daily returns.",
+                variant: 'destructive',
+            });
+         } finally {
+            setIsProcessing(false);
+         }
     }
 
-    const user = db.getUserByEmail(userEmail);
-    if (!user) {
-        return redirect('/?error=User not found');
+    if (userLoading || !adminUser || adminUser.email !== process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
+        return <div className="flex h-screen items-center justify-center"><Loader2 className="h-8 w-8 animate-spin" /></div>;
     }
 
-    try {
-        db.addTransaction({
-            uid: user.uid,
-            amount: amount,
-            utr: utr,
-            type: 'deposit',
-            status: 'pending',
-            date: new Date(),
-            details: `Deposit via UPI`
-        });
+    const pendingTransactions = transactions.filter(tx => tx.status === 'pending');
+    const recentTransactions = transactions
+        .filter(tx => tx.status !== 'pending')
+        .sort((a, b) => b.date.getTime() - a.date.getTime())
+        .slice(0, 5);
 
-        const message = `
-        *New Deposit Request*
-        -------------------------
-        *User:* ${user.name} (${user.email})
-        *Amount:* ₹${amount.toLocaleString('en-IN')}
-        *UTR:* \`${utr}\`
-        -------------------------
-        An admin needs to verify and approve this request.
-        `;
-
-        await sendTelegramMessage(message);
-
-    } catch (error) {
-        console.error("Error submitting deposit:", error);
-        return redirect('/deposit?error=Submission failed');
-    }
+    const getUserForTx = (uid: string) => users.find(u => u.uid === uid);
     
-    revalidatePath('/transactions');
-    redirect('/deposit/success');
-}
+    const stats = {
+        totalUsers: users.length,
+        totalTransactions: transactions.length,
+        pendingRequests: pendingTransactions.length,
+        totalInvested: transactions.filter(tx => tx.type === 'investment').reduce((sum, tx) => sum + tx.amount, 0),
+    };
 
-export async function submitWithdrawal(userEmail: string, formData: { name: string; bankDetails: string; amount: number; }) {
-    const user = db.getUserByEmail(userEmail);
+    return (
+      <AppLayout>
+        <div className="flex-1 space-y-8 p-4 sm:p-8 pt-6">
+            <div className="flex items-center justify-between">
+                <div>
+                    <h1 className="text-3xl font-bold tracking-tight font-headline">Admin Dashboard</h1>
+                    <p className="text-muted-foreground">Manage users and transactions.</p>
+                </div>
+                 <div className="flex items-center gap-4">
+                    <Button onClick={handleDailyReturns} disabled={isProcessing}>
+                        {isProcessing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                        Process Daily Returns
+                    </Button>
+                    <Button onClick={logout} variant="outline">Logout</Button>
+                </div>
+            </div>
 
-    if (!user) {
-        return { success: false, error: "You must be logged in to withdraw." };
-    }
-    
-    try {
-        if (user.balance < formData.amount) {
-            throw new Error("Insufficient balance.");
-        }
+            {/* Stats Cards */}
+            <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Total Users</CardTitle>
+                        <Users className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{stats.totalUsers}</div>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Pending Requests</CardTitle>
+                        <Clock className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{stats.pendingRequests}</div>
+                    </CardContent>
+                </Card>
+                <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Total Transactions</CardTitle>
+                        <Users className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">{stats.totalTransactions}</div>
+                    </CardContent>
+                </Card>
+                 <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                        <CardTitle className="text-sm font-medium">Total Invested</CardTitle>
+                        <Users className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                        <div className="text-2xl font-bold">₹{stats.totalInvested.toLocaleString('en-IN')}</div>
+                    </CardContent>
+                </Card>
+            </div>
 
-        // Deduct amount from balance immediately
-        db.updateUser(user.uid, { balance: user.balance - formData.amount });
 
-        // Create pending withdrawal transaction
-        db.addTransaction({
-            uid: user.uid,
-            amount: formData.amount,
-            type: 'withdraw',
-            status: 'pending',
-            date: new Date(),
-            accountHolderName: formData.name,
-            bankName: formData.bankDetails.includes('@') ? undefined : formData.bankDetails,
-            upiId: formData.bankDetails.includes('@') ? formData.bankDetails : undefined,
-            details: `Withdrawal to: ${formData.bankDetails}`
-        });
-
-        const message = `
-        *New Withdrawal Request*
-        -------------------------
-        *User:* ${user.name} (${user.email})
-        *Amount:* ₹${formData.amount.toLocaleString('en-IN')}
-        *To Account:* ${formData.name}
-        *Bank/UPI:* ${formData.bankDetails}
-        *Current Balance:* ₹${(user.balance - formData.amount).toLocaleString('en-IN')}
-        -------------------------
-        An admin needs to process this withdrawal.
-        `;
-
-        await sendTelegramMessage(message);
-
-        revalidatePath('/transactions');
-        revalidatePath('/dashboard');
-
-        return { success: true, error: null };
-    } catch (error: any) {
-        console.error("Error submitting withdrawal:", error);
-        return { success: false, error: error.message || "Failed to submit withdrawal request." };
-    }
-}
-
-export async function investInPlan(userEmail: string, planId: string, principal: number, planName: string) {
-    const user = db.getUserByEmail(userEmail);
-    if (!user) {
-        return { success: false, error: "You must be logged in to invest." };
-    }
-
-    try {
-        if (user.balance < principal) {
-            throw new Error("Insufficient balance.");
-        }
-
-        db.updateUser(user.uid, { balance: user.balance - principal });
-        
-        db.addTransaction({
-            uid: user.uid,
-            amount: principal,
-            type: 'investment',
-            status: 'success', // Investment is instant and active
-            date: new Date(),
-            details: `Invested in ${planName}`,
-            planId: planId,
-            planName: planName,
-        });
-
-        revalidatePath('/dashboard');
-        revalidatePath('/transactions');
-        revalidatePath('/profile');
-        
-        return { success: true, error: null };
-    } catch (error: any) {
-        console.error("Error investing in plan:", error);
-        return { success: false, error: error.message || "Failed to invest in plan." };
-    }
+            {/* Pending Transactions Table */}
+            <Card>
+                <CardHeader>
+                    <CardTitle>Pending Requests</CardTitle>
+                    <CardDescription>Approve or reject deposit and withdrawal requests.</CardDescription>
+                </CardHeader>
+                <CardContent>
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>User</TableHead>
+                                <TableHead>Type</TableHead>
+                                <TableHead>Amount</TableHead>
+                                <TableHead>Details</TableHead>
+                                <TableHead>Date</TableHead>
+                                <TableHead className="text-right">Actions</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            {pendingTransactions.length === 0 ? (
+                                <TableRow>
+                                    <TableCell colSpan={6} className="text-center">No pending requests.</TableCell>
+                                </TableRow>
+                            ) : (
+                                pendingTransactions.map(tx => {
+                                    const user = getUserForTx(tx.uid);
+                                    return (
+                                        <TableRow key={tx.id}>
+                                            <TableCell>
+                                                <div>{user?.name}</div>
+                                                <div className="text-xs text-muted-foreground">{user?.email}</div>
+                                            </TableCell>
+                                            <TableCell>
+                                                <Badge variant={tx.type === 'deposit' ? 'secondary' : 'destructive'}>
+                                                    {tx.type}
+                                                </Badge>
+                                            </TableCell>
+                                            <TableCell>₹{tx.amount.toLocaleString('en-IN')}</TableCell>
+                                            <TableCell>{tx.utr || tx.details}</TableCell>
+                                            <TableCell>{format(new Date(tx.date), 'PPp')}</TableCell>
+                                            <TableCell className="text-right">
+                                                <div className="flex gap-2 justify-end">
+                                                    <Button size="icon" variant="outline" className="text-green-500" onClick={() => handleAction(tx.id, 'success')} disabled={isProcessing}>
+                                                        <Check className="h-4 w-4" />
+                                                    </Button>
+                                                    <Button size="icon" variant="outline" className="text-red-500" onClick={() => handleAction(tx.id, 'failed')} disabled={isProcessing}>
+                                                        <X className="h-4 w-4" />
+                                                    </Button>
+                                                </div>
+                                            </TableCell>
+                                        </TableRow>
+                                    );
+                                })
+                            )}
+                        </TableBody>
+                    </Table>
+                </CardContent>
+            </Card>
+        </div>
+      </AppLayout>
+    );
 }

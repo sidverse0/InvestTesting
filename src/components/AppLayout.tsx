@@ -2,7 +2,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   CircleDollarSign,
   LayoutDashboard,
@@ -11,33 +11,55 @@ import {
   History,
   User as UserIcon,
   Home,
+  ShieldCheck,
 } from "lucide-react";
 import { useUser } from "@/context/UserContext";
 import { cn } from "@/lib/utils";
-
-const navItems = [
-  { href: "/dashboard", icon: Home, label: "Home" },
-  { href: "/deposit", icon: ArrowDownToLine, label: "Deposit" },
-  { href: "/withdraw", icon: ArrowUpFromLine, label: "Withdraw" },
-  { href: "/profile", icon: UserIcon, label: "Profile" },
-];
-
-const desktopNavItems = [
-    { href: "/dashboard", icon: LayoutDashboard, label: "Home" },
-    { href: "/deposit", icon: ArrowDownToLine, label: "Deposit" },
-    { href: "/withdraw", icon: ArrowUpFromLine, label: "Withdraw" },
-    { href: "/transactions", icon: History, label: "Transactions" },
-    { href: "/profile", icon: UserIcon, label: "Profile" },
-];
-
+import { useEffect } from "react";
+import { Loader2 } from "lucide-react";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { user } = useUser();
+  const { user, loading } = useUser();
+  const router = useRouter();
+
+  const isAdmin = user?.email === process.env.NEXT_PUBLIC_ADMIN_EMAIL;
+
+  const userNavItems = [
+    { href: "/dashboard", icon: Home, label: "Home" },
+    { href: "/deposit", icon: ArrowDownToLine, label: "Deposit" },
+    { href: "/withdraw", icon: ArrowUpFromLine, label: "Withdraw" },
+    { href: "/profile", icon: UserIcon, label: "Profile" },
+  ];
+
+  const adminNavItems = [
+    { href: "/admin", icon: ShieldCheck, label: "Admin" },
+    // Add other admin-specific nav items here if needed
+  ];
+
+  const desktopNavItems = isAdmin ? adminNavItems : [
+    { href: "/dashboard", icon: LayoutDashboard, label: "Home" },
+    { href: "/investments", icon: History, label: "Investments"},
+    { href: "/transactions", icon: History, label: "Transactions" },
+    { href: "/profile", icon: UserIcon, label: "Profile" },
+  ];
   
-  if (!user) {
-    // This can be a loading spinner or a redirect component
-    return <div className="flex h-screen items-center justify-center">Loading or redirecting...</div>;
+  const mobileNavItems = isAdmin ? adminNavItems : userNavItems;
+
+  useEffect(() => {
+    // If not loading and no user, redirect to login page
+    if (!loading && !user) {
+      router.push('/');
+    }
+  }, [user, loading, router]);
+
+
+  if (loading || !user) {
+    return (
+        <div className="flex h-screen items-center justify-center">
+            <Loader2 className="h-8 w-8 animate-spin" />
+        </div>
+    );
   }
   
   const sidebarContent = (
@@ -46,9 +68,10 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <Link
             key={item.label}
             href={item.href}
-            className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all hover:text-primary ${
-              pathname.startsWith(item.href) ? "bg-muted text-primary" : "text-muted-foreground"
-            }`}
+            className={cn(
+                "flex items-center gap-3 rounded-lg px-3 py-2 transition-all hover:text-primary",
+                pathname.startsWith(item.href) ? "bg-muted text-primary" : "text-muted-foreground"
+            )}
           >
             <item.icon className="h-4 w-4" />
             {item.label}
@@ -64,9 +87,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="hidden border-r bg-card lg:block">
         <div className="flex h-full max-h-screen flex-col gap-2">
           <div className="flex h-[60px] items-center border-b px-6">
-            <Link href="/dashboard" className="flex items-center gap-2 font-semibold font-headline">
+            <Link href={isAdmin ? "/admin" : "/dashboard"} className="flex items-center gap-2 font-semibold font-headline">
               <CircleDollarSign className="h-6 w-6 text-primary" />
-              <span>InvestFlow</span>
+              <span>InvestFlow {isAdmin && <Badge>Admin</Badge>}</span>
             </Link>
           </div>
           <div className="flex-1 overflow-auto py-2">
@@ -81,9 +104,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         </main>
         
         {/* Mobile Bottom Navigation */}
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-card border-t p-2 z-10">
+        {!isAdmin && <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-card border-t p-2 z-10">
             <div className="grid grid-cols-4 gap-1">
-                {navItems.map(item => {
+                {mobileNavItems.map(item => {
                      const isActive = pathname.startsWith(item.href);
                      return (
                         <Link key={item.label} href={item.href} className="flex flex-col items-center justify-center text-center p-1 rounded-lg">
@@ -96,7 +119,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                      )
                 })}
             </div>
-        </nav>
+        </nav>}
       </div>
     </div>
   );

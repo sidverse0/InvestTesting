@@ -20,7 +20,7 @@ type InvestmentPlanCardProps = {
 export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
   const [isPending, startTransition] = useTransition();
   const { toast } = useToast();
-  const { user } = useUser();
+  const { user, updateUser } = useUser();
   const router = useRouter();
 
   const canAfford = user ? user.balance >= plan.principal : false;
@@ -47,6 +47,8 @@ export default function InvestmentPlanCard({ plan }: InvestmentPlanCardProps) {
     startTransition(async () => {
         const result = await investInPlan(user.email, plan.id, plan.principal, plan.name);
         if (result.success) {
+            // Manually update user context balance after successful investment
+            updateUser({ balance: user.balance - plan.principal });
             router.push('/investments/success');
         } else {
             toast({

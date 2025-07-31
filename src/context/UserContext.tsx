@@ -11,7 +11,7 @@ export interface UserContextType {
   loading: boolean;
   login: (user: User) => void;
   logout: () => void;
-  updateUser: (updatedUser: User) => void;
+  updateUser: (updatedUser: Partial<User>) => void;
 }
 
 export const UserContext = createContext<UserContextType | undefined>(undefined);
@@ -47,15 +47,20 @@ export function UserProvider({ children }: { children: ReactNode }) {
     router.push('/');
   };
 
-  const updateUser = (updatedUser: User) => {
-    const { password, ...userToStore } = updatedUser;
-    localStorage.setItem('investflow-user', JSON.stringify(userToStore));
-    setUser(userToStore);
+  const updateUser = (updates: Partial<User>) => {
+    setUser(prevUser => {
+        if (!prevUser) return null;
+        const updatedUser = { ...prevUser, ...updates };
+        const { password, ...userToStore } = updatedUser;
+        localStorage.setItem('investflow-user', JSON.stringify(userToStore));
+        return userToStore;
+    });
   }
 
   const value = { user, loading, login, logout, updateUser };
 
-  if (loading) {
+  // Don't render anything until loading is false
+   if (loading) {
     return (
       <div className="flex h-screen items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin" />

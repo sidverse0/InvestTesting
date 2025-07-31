@@ -31,7 +31,13 @@ export default function LoginPage() {
       if (foundUser && foundUser.password === password) {
         login(foundUser);
         toast({ title: 'Login successful!' });
-        router.push('/dashboard');
+        
+        if (email === process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
+          router.push('/admin');
+        } else {
+          router.push('/dashboard');
+        }
+
       } else {
         throw new Error('Invalid email or password');
       }
@@ -49,7 +55,11 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (user) {
-      router.push('/dashboard');
+      if (user.email === process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
+          router.push('/admin');
+      } else {
+          router.push('/dashboard');
+      }
     }
   }, [user, router]);
   
@@ -80,7 +90,9 @@ export default function LoginPage() {
              <Alert variant="default" className="bg-accent/20 border-accent/30 text-accent-foreground">
                 <Info className="h-4 w-4 text-accent-foreground" />
                 <AlertDescription className="text-xs">
-                    Use <strong className="font-mono">satoshi@gmx.com</strong> and password <strong className="font-mono">password123</strong> to log in.
+                    Use <strong className="font-mono">satoshi@gmx.com</strong> with pw <strong className="font-mono">password123</strong> to log in as a user.
+                    <br/>
+                    Use <strong className="font-mono">admin@investflow.com</strong> with pw <strong className="font-mono">admin123</strong> to log in as admin.
                 </AlertDescription>
             </Alert>
             <Button type="submit" className="w-full font-bold" size="lg" disabled={isSubmitting}>
