@@ -12,11 +12,13 @@ import {
   User as UserIcon,
   Home,
   ShieldCheck,
+  Briefcase,
 } from "lucide-react";
 import { useUser } from "@/context/UserContext";
 import { cn } from "@/lib/utils";
 import { useEffect } from "react";
 import { Loader2 } from "lucide-react";
+import { Badge } from "./ui/badge";
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -32,20 +34,13 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     { href: "/profile", icon: UserIcon, label: "Profile" },
   ];
 
-  const adminNavItems = [
-    { href: "/admin", icon: ShieldCheck, label: "Admin" },
-    // Add other admin-specific nav items here if needed
-  ];
-
-  const desktopNavItems = isAdmin ? adminNavItems : [
-    { href: "/dashboard", icon: LayoutDashboard, label: "Home" },
-    { href: "/investments", icon: History, label: "Investments"},
+  const navItems = [
+    { href: "/dashboard", icon: LayoutDashboard, label: "Dashboard" },
+    { href: "/investments", icon: Briefcase, label: "Investments"},
     { href: "/transactions", icon: History, label: "Transactions" },
     { href: "/profile", icon: UserIcon, label: "Profile" },
   ];
   
-  const mobileNavItems = isAdmin ? adminNavItems : userNavItems;
-
   useEffect(() => {
     // If not loading and no user, redirect to login page
     if (!loading && !user) {
@@ -64,7 +59,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   
   const sidebarContent = (
     <nav className="grid items-start px-4 text-sm font-medium">
-      {desktopNavItems.map((item) => (
+      {navItems.map((item) => (
           <Link
             key={item.label}
             href={item.href}
@@ -87,9 +82,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="hidden border-r bg-card lg:block">
         <div className="flex h-full max-h-screen flex-col gap-2">
           <div className="flex h-[60px] items-center border-b px-6">
-            <Link href={isAdmin ? "/admin" : "/dashboard"} className="flex items-center gap-2 font-semibold font-headline">
+            <Link href={"/dashboard"} className="flex items-center gap-2 font-semibold font-headline">
               <CircleDollarSign className="h-6 w-6 text-primary" />
-              <span>InvestFlow {isAdmin && <Badge>Admin</Badge>}</span>
+              <span>InvestFlow {isAdmin && <Badge variant="secondary">Admin</Badge>}</span>
             </Link>
           </div>
           <div className="flex-1 overflow-auto py-2">
@@ -106,7 +101,23 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
         {/* Mobile Bottom Navigation */}
         {!isAdmin && <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-card border-t p-2 z-10">
             <div className="grid grid-cols-4 gap-1">
-                {mobileNavItems.map(item => {
+                {userNavItems.map(item => {
+                     const isActive = pathname.startsWith(item.href);
+                     return (
+                        <Link key={item.label} href={item.href} className="flex flex-col items-center justify-center text-center p-1 rounded-lg">
+                           <div className="relative flex flex-col items-center">
+                                <item.icon className={cn("h-6 w-6 mb-1 transition-colors", isActive ? "text-primary" : "text-muted-foreground")}/>
+                                {isActive && <div className="h-1 w-1 rounded-full bg-primary absolute -bottom-1" />}
+                           </div>
+                            <span className={cn("text-xs font-medium transition-colors", isActive ? "text-primary" : "text-muted-foreground")}>{item.label}</span>
+                        </Link>
+                     )
+                })}
+            </div>
+        </nav>}
+         {isAdmin && <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-card border-t p-2 z-10">
+            <div className="grid grid-cols-4 gap-1">
+                {navItems.map(item => {
                      const isActive = pathname.startsWith(item.href);
                      return (
                         <Link key={item.label} href={item.href} className="flex flex-col items-center justify-center text-center p-1 rounded-lg">

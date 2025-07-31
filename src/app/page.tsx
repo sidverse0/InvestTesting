@@ -31,13 +31,7 @@ export default function LoginPage() {
       if (foundUser && foundUser.password === password) {
         login(foundUser);
         toast({ title: 'Login successful!' });
-        
-        if (email === process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
-          router.push('/admin');
-        } else {
-          router.push('/dashboard');
-        }
-
+        router.push('/dashboard');
       } else {
         throw new Error('Invalid email or password');
       }
@@ -55,11 +49,7 @@ export default function LoginPage() {
 
   useEffect(() => {
     if (user) {
-      if (user.email === process.env.NEXT_PUBLIC_ADMIN_EMAIL) {
-          router.push('/admin');
-      } else {
-          router.push('/dashboard');
-      }
+      router.push('/dashboard');
     }
   }, [user, router]);
   
