@@ -30,16 +30,18 @@ export default function SignupPage() {
     e.preventDefault();
     setIsSubmitting(true);
     try {
+      // Security Check: Prevent duplicate email signups
       const existingUser = db.getUserByEmail(email);
       if (existingUser) {
         throw new Error('An account with this email already exists.');
       }
 
+      // Create new user with a one-time sign-up bonus
       const newUser: Omit<User, 'uid'> = {
           name: name,
           email: email,
           password: password, // In a real app, this should be hashed
-          balance: 50, // Sign-up bonus
+          balance: 50, // Grant one-time sign-up bonus
           loginStreak: 1,
           lastLoginBonus: new Date(),
           avatarUrl: '',
@@ -47,7 +49,7 @@ export default function SignupPage() {
       
       const createdUser = db.addUser(newUser);
 
-      // Add bonus transaction
+      // Add a transaction record for the one-time bonus
       db.addTransaction({
         uid: createdUser.uid,
         amount: 50,
