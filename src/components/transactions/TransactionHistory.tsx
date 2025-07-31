@@ -3,7 +3,6 @@
 
 import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { type Transaction } from "@/lib/types";
 import { format } from "date-fns";
@@ -19,7 +18,6 @@ import {
   Trophy
 } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "../ui/tabs";
-import { db } from "@/lib/db";
 
 type TransactionHistoryProps = {
   transactions: Transaction[];
@@ -27,33 +25,29 @@ type TransactionHistoryProps = {
 };
 
 const transactionIcons: { [key: string]: React.ReactNode } = {
-  deposit: <ArrowDownToLine className="h-5 w-5 text-green-500" />,
-  withdraw: <ArrowUpFromLine className="h-5 w-5 text-red-500" />,
-  investment: <Landmark className="h-5 w-5 text-blue-500" />,
-  return: <TrendingUp className="h-5 w-5 text-indigo-500" />,
-  bonus: <Gift className="h-5 w-5 text-yellow-500" />,
+  deposit: <ArrowDownToLine className="h-5 w-5" />,
+  withdraw: <ArrowUpFromLine className="h-5 w-5" />,
+  investment: <ArrowUpFromLine className="h-5 w-5" />,
+  return: <TrendingUp className="h-5 w-5" />,
+  bonus: <Gift className="h-5 w-5" />,
 };
 
-const statusInfo: { [key: string]: { icon: React.ReactNode; variant: string; className: string; }} = {
+const statusInfo: { [key: string]: { icon: React.ReactNode; className: string; }} = {
   success: {
-    icon: <CheckCircle2 className="h-4 w-4" />,
-    variant: "default",
-    className: "bg-green-100 dark:bg-green-900/50 text-green-800 dark:text-green-300 border-green-200 dark:border-green-700",
+    icon: <CheckCircle2 className="h-3 w-3" />,
+    className: "text-green-600",
   },
   pending: {
-    icon: <Clock className="h-4 w-4" />,
-    variant: "secondary",
-    className: "bg-yellow-100 dark:bg-yellow-900/50 text-yellow-800 dark:text-yellow-300 border-yellow-200 dark:border-yellow-700",
+    icon: <Clock className="h-3 w-3" />,
+    className: "text-yellow-600",
   },
   failed: {
-    icon: <XCircle className="h-4 w-4" />,
-    variant: "destructive",
-    className: "bg-red-100 dark:bg-red-900/50 text-red-800 dark:text-red-300 border-red-200 dark:border-red-700",
+    icon: <XCircle className="h-3 w-3" />,
+    className: "text-red-600",
   },
   completed: {
-    icon: <Trophy className="h-4 w-4" />,
-    variant: "default",
-    className: "bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-700"
+    icon: <Trophy className="h-3 w-3" />,
+    className: "text-blue-600"
   }
 };
 
@@ -64,7 +58,7 @@ function TransactionDetails({ tx }: { tx: Transaction }) {
     
     return (
         <>
-            <p className="font-medium capitalize">{mainDetail}</p>
+            <p className="font-semibold capitalize">{mainDetail}</p>
             {tx.utr && <p className="text-sm text-muted-foreground">{`UTR: ${tx.utr}`}</p>}
             {tx.planName && <p className="text-sm text-muted-foreground">{`Plan: ${tx.planName}`}</p>}
         </>
@@ -80,6 +74,8 @@ export default function TransactionHistory({ transactions, showFilters = false }
         if (filter === "completed") return t.status === "success" || t.status === "failed" || t.status === "completed";
         return t.type === filter;
     }).sort((a, b) => b.date.getTime() - a.date.getTime());
+
+    const isDebit = (type: string) => ['withdraw', 'investment'].includes(type);
 
   return (
     <Card>
@@ -102,83 +98,32 @@ export default function TransactionHistory({ transactions, showFilters = false }
         )}
       </CardHeader>
       <CardContent>
-        {/* Mobile View */}
-        <div className="md:hidden space-y-4">
+        <div className="space-y-2">
           {filteredTransactions.length === 0 ? (
-             <div className="text-center p-8 text-muted-foreground">No transactions found.</div>
+             <div className="text-center p-8 text-muted-foreground border-2 border-dashed rounded-lg">No transactions found.</div>
           ) : (
             filteredTransactions.map((tx) => (
-              <div key={tx.id} className="p-4 rounded-lg border bg-muted/20 space-y-3">
-                <div className="flex items-start justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="flex justify-center items-center h-10 w-10 rounded-full bg-muted">
-                      {transactionIcons[tx.type]}
-                    </div>
-                    <div>
-                      <TransactionDetails tx={tx} />
-                      <p className="text-sm text-muted-foreground">{format(tx.date, "PPp")}</p>
-                    </div>
-                  </div>
-                   <p className={`font-semibold text-lg ${tx.type === 'withdraw' || tx.type === 'investment' ? 'text-red-600' : 'text-green-600'}`}>
-                    {tx.type === 'withdraw' || tx.type === 'investment' ? '-' : '+'}₹{tx.amount.toLocaleString("en-IN", {maximumFractionDigits: 2})}
-                   </p>
+              <div key={tx.id} className="flex items-center p-3 rounded-lg hover:bg-muted/50 transition-colors">
+                <div className={`flex justify-center items-center h-10 w-10 rounded-full ${isDebit(tx.type) ? 'bg-red-100 text-red-600' : 'bg-green-100 text-green-600'}`}>
+                    {transactionIcons[tx.type]}
                 </div>
-                 <div className="flex justify-between items-center">
-                    <Badge variant={statusInfo[tx.status]?.variant as any} className={`${statusInfo[tx.status]?.className} hover:${statusInfo[tx.status]?.className} gap-1`}>
-                      {statusInfo[tx.status]?.icon}
-                      <span className="capitalize">{tx.status}</span>
-                    </Badge>
-                 </div>
+                <div className="ml-4 flex-grow">
+                  <TransactionDetails tx={tx} />
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1">
+                     <span className={`${statusInfo[tx.status]?.className} flex items-center gap-1 capitalize`}>
+                       {statusInfo[tx.status]?.icon}
+                       {tx.status}
+                     </span>
+                     <span>•</span>
+                     <span>{format(tx.date, "PPp")}</span>
+                  </div>
+                </div>
+                <div className={`text-right font-semibold ${isDebit(tx.type) ? 'text-red-600' : 'text-green-600'}`}>
+                   <p>{isDebit(tx.type) ? '-' : '+'}₹{tx.amount.toLocaleString("en-IN", {maximumFractionDigits: 2})}</p>
+                </div>
               </div>
             ))
           )}
-        </div>
-
-
-        {/* Desktop View */}
-        <div className="hidden md:block">
-            <Table>
-                <TableHeader>
-                    <TableRow>
-                    <TableHead className="w-[80px]">Type</TableHead>
-                    <TableHead>Details</TableHead>
-                    <TableHead className="text-right">Amount</TableHead>
-                    <TableHead className="text-center">Status</TableHead>
-                    <TableHead className="text-right">Date</TableHead>
-                    </TableRow>
-                </TableHeader>
-                <TableBody>
-                    {filteredTransactions.length === 0 && (
-                        <TableRow>
-                            <TableCell colSpan={5} className="text-center h-24">No transactions found.</TableCell>
-                        </TableRow>
-                    )}
-                    {filteredTransactions.map((tx) => (
-                    <TableRow key={tx.id}>
-                        <TableCell>
-                        <div className="flex justify-center items-center h-10 w-10 rounded-full bg-muted">
-                            {transactionIcons[tx.type]}
-                        </div>
-                        </TableCell>
-                        <TableCell>
-                          <TransactionDetails tx={tx} />
-                        </TableCell>
-                        <TableCell className={`text-right font-semibold ${tx.type === 'withdraw' || tx.type === 'investment' ? 'text-red-600' : 'text-green-600'}`}>
-                            {tx.type === 'withdraw' || tx.type === 'investment' ? '-' : '+'}₹{tx.amount.toLocaleString("en-IN", {maximumFractionDigits: 2})}
-                        </TableCell>
-                        <TableCell className="text-center">
-                        <Badge variant={statusInfo[tx.status]?.variant as any} className={`${statusInfo[tx.status]?.className} hover:${statusInfo[tx.status]?.className} gap-1`}>
-                            {statusInfo[tx.status]?.icon}
-                            <span className="capitalize">{tx.status}</span>
-                        </Badge>
-                        </TableCell>
-                        <TableCell className="text-right text-muted-foreground">
-                            {format(tx.date, "PP")}
-                        </TableCell>
-                    </TableRow>
-                    ))}
-                </TableBody>
-            </Table>
         </div>
       </CardContent>
     </Card>
