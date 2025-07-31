@@ -1,5 +1,5 @@
 
-import { DUMMY_PLANS, DUMMY_TRANSACTIONS } from './constants';
+import { DUMMY_PLANS } from './constants';
 import { type InvestmentPlan, type Transaction, type User } from './types';
 
 // This is a simple in-memory database for demonstration purposes.
@@ -11,7 +11,7 @@ interface Database {
   plans: InvestmentPlan[];
 }
 
-// Add an admin user to the database initialization.
+// Add an admin user and a demo user to the database initialization.
 const ADMIN_USER: User = {
     uid: 'admin-user-001',
     name: 'Admin',
@@ -20,6 +20,16 @@ const ADMIN_USER: User = {
     balance: 0,
     loginStreak: 1,
 };
+
+const DEMO_USER: User = {
+    uid: 'demo-user-002',
+    name: 'Satoshi Nakamoto',
+    email: 'satoshi@gmx.com',
+    password: 'password123',
+    balance: 5000,
+    loginStreak: 3,
+};
+
 
 class InMemoryDB {
   private db: Database;
@@ -31,8 +41,9 @@ class InMemoryDB {
       transactions: [],
       plans: [...DUMMY_PLANS],
     };
-    // Initialize with an admin user for easy testing
+    // Initialize with an admin and demo user for easy testing
     this.db.users.push(ADMIN_USER);
+    this.db.users.push(DEMO_USER);
   }
 
   public static getInstance(): InMemoryDB {
