@@ -24,11 +24,17 @@ You will need to create a new, separate project for your bot (for example, on a 
 // Run this file with `node bot.js`
 
 const TelegramBot = require('node-telegram-bot-api');
-// Note: We are not requiring 'node-fetch' here anymore.
 
 // --- IMPORTANT: REPLACE THESE VALUES ---
 const BOT_TOKEN = '8132143590:AAEsSWC3gr7zXW8o26oev07TV8OnAAKSvIM'; // Your Telegram Bot Token
-const WEB_APP_URL = 'http://localhost:9002'; // IMPORTANT: Change this to your live app's URL when you deploy
+
+// ---
+// --- VERY IMPORTANT: You MUST change this URL to your LIVE application's URL. ---
+// --- If you do not change this, the buttons will NOT work. ---
+// --- Example: 'https://your-app-name.apphosting.dev' ---
+// ---
+const WEB_APP_URL = 'http://localhost:9002'; // <--- CHANGE THIS!!!
+
 const ADMIN_API_SECRET = 'your-super-secret-password-change-me'; // The secret from your .env file
 // -----------------------------------------
 
@@ -48,7 +54,7 @@ bot.on('callback_query', async (callbackQuery) => {
 
   try {
     // This is the crucial part: The bot calls your web app's API
-    // We dynamically import node-fetch here to fix the error.
+    // We dynamically import node-fetch here to fix the require() error.
     const fetch = (await import('node-fetch')).default;
     
     const response = await fetch(`${WEB_APP_URL}/api/handle-transaction`, {
@@ -61,11 +67,14 @@ bot.on('callback_query', async (callbackQuery) => {
       })
     });
     
-    const result = await response.json();
-
+    // Check if the response is OK before trying to parse JSON
     if (!response.ok) {
-        throw new Error(result.error || 'API call failed');
+        // Log the response text to see what the server returned (e.g., a 404 HTML page)
+        const errorText = await response.text();
+        throw new Error(`API call failed with status ${response.status}: ${errorText}`);
     }
+    
+    const result = await response.json();
 
     // Notify the admin in Telegram that it worked
     bot.answerCallbackQuery(callbackQuery.id, { text: `Request has been marked as ${status}.` });
@@ -83,7 +92,6 @@ bot.on('callback_query', async (callbackQuery) => {
     bot.answerCallbackQuery(callbackQuery.id, { text: 'Error processing request.' });
   }
 });
-
 ```
 
 ### Step 3: Run Your Bot
