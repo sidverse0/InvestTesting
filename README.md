@@ -10,11 +10,11 @@ The web application sends deposit and withdrawal requests to your Telegram bot f
 
 ### Step 1: Create Your Bot's Code
 
-You will need to create a new, separate project for your bot. This is **not** part of the web application. You can use any programming language, but here is a simple example using Node.js, which is very popular for this.
+You will need to create a new, separate project for your bot (for example, on a free service like [Replit](https://replit.com/)). This is **not** part of the web application. You can use any programming language, but here is a simple example using Node.js, which is very popular for this.
 
 1.  **Create a folder** for your bot (e.g., `my-investflow-bot`).
-2.  Inside that folder, create a file named `bot.js`.
-3.  **Install the necessary package**: Open a terminal in that folder and run `npm install node-telegram-bot-api node-fetch`.
+2.  Inside that folder, create a file named `bot.js` (or `index.js` on Replit).
+3.  **Install the necessary packages**: Open a terminal or shell in that folder and run `npm install node-telegram-bot-api node-fetch`.
 4.  **Copy and paste the code below** into your `bot.js` file.
 
 ### Step 2: Add This Code to `bot.js`
@@ -24,7 +24,7 @@ You will need to create a new, separate project for your bot. This is **not** pa
 // Run this file with `node bot.js`
 
 const TelegramBot = require('node-telegram-bot-api');
-const fetch = require('node-fetch');
+// Note: We are not requiring 'node-fetch' here anymore.
 
 // --- IMPORTANT: REPLACE THESE VALUES ---
 const BOT_TOKEN = '8132143590:AAEsSWC3gr7zXW8o26oev07TV8OnAAKSvIM'; // Your Telegram Bot Token
@@ -48,6 +48,9 @@ bot.on('callback_query', async (callbackQuery) => {
 
   try {
     // This is the crucial part: The bot calls your web app's API
+    // We dynamically import node-fetch here to fix the error.
+    const fetch = (await import('node-fetch')).default;
+    
     const response = await fetch(`${WEB_APP_URL}/api/handle-transaction`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -71,7 +74,8 @@ bot.on('callback_query', async (callbackQuery) => {
     bot.editMessageText(`${message.text}\n\n*✅ Action Taken: ${status.toUpperCase()}*`, {
       chat_id: message.chat.id,
       message_id: message.message_id,
-      parse_mode: 'Markdown'
+      parse_mode: 'Markdown',
+      reply_markup: {} // Remove the buttons after an action is taken
     });
 
   } catch (error) {
